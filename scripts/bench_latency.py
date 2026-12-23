@@ -54,7 +54,7 @@ def export(model_dir: Path, onnx_path: Path) -> None:
     enc = tokenizer(queries, products, padding=True, return_tensors="pt")
     with torch.inference_mode():
         expected = model(**enc).logits[:, 0].numpy()
-    actual = score(session(onnx_path, 1), tokenizer, queries, products, 128)
+    actual = score(session(onnx_path, 1), tokenizer, queries, products, 128, batch=4)
     if not np.allclose(expected, actual, atol=1e-3):
         raise SystemExit(f"ONNX export disagrees with PyTorch: {expected} vs {actual}")
 
@@ -65,18 +65,27 @@ def session(path: Path, threads: int) -> ort.InferenceSession:
     return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 
 
-def score(sess, tokenizer, queries, products, max_length) -> np.ndarray:
-    enc = tokenizer(queries, products, padding=True, truncation="only_second", max_length=max_length, return_tensors="np")
-    return sess.run(None, {i.name: enc[i.name].astype(np.int64) for i in sess.get_inputs()})[0][:, 0]
+def score(sess, tokenizer, queries, products, max_length, batch=40) -> np.ndarray:
+    """Scores in the input order. Pairs are sorted by length and run in batches,
+    because one long title makes every other pair in its batch as long."""
+    enc = tokenizer(queries, products, truncation="only_second", max_length=max_length)
+    order = np.argsort([len(ids) for ids in enc["input_ids"]], kind="stable")
+    names = [i.name for i in sess.get_inputs()]
+    out = np.zeros(len(order), dtype=np.float32)
+    for start in range(0, len(order), batch):
+        rows = order[start : start + batch]
+        padded = tokenizer.pad({n: [enc[n][i] for i in rows] for n in names}, padding=True, return_tensors="np")
+        out[rows] = sess.run(None, {n: padded[n].astype(np.int64) for n in names})[0][:, 0]
+    return out
 
 
-def time_requests(sess, tokenizer, requests, max_length, warmup=30) -> dict:
-    for q, p in requests[:warmup]:
-        score(sess, tokenizer, q, p, max_length)
+def time_requests(sess, tokenizer, requests, max_length, batch) -> dict:
+    for q, p in requests[: min(30, len(requests) // 5)]:  # warm up
+        score(sess, tokenizer, q, p, max_length, batch)
     ms = []
     for q, p in requests:
         start = time.perf_counter()
-        score(sess, tokenizer, q, p, max_length)
+        score(sess, tokenizer, q, p, max_length, batch)
         ms.append((time.perf_counter() - start) * 1000)
     return {f"p{q}": round(float(np.percentile(ms, q)), 1) for q in (50, 95, 99)}
 
@@ -86,7 +95,8 @@ def main() -> None:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--candidates", type=int, default=40)
     parser.add_argument("--requests", type=int, default=1000)
-    parser.add_argument("--repeats", type=int, default=5)
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--batches", type=int, nargs="+", default=[40, 10], help="pairs per model call to compare")
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--quality-queries", type=int, default=2000, help="dev queries used to check nDCG after export; 0 to skip")
     parser.add_argument("--out", type=Path, required=True)
@@ -118,25 +128,26 @@ def main() -> None:
     quality = dev[dev["query_id"].isin(keep)].reset_index(drop=True)
     report = {"model": args.model.as_posix(), "fields": fields, "max_length": max_length,
               "candidates": args.candidates, "model_threads": args.threads, "tokenizer_threads": 1, "cpu": platform.processor(),
-              "requests": len(requests), "repeats": args.repeats}
+              "requests": len(requests), "repeats": args.repeats, "variants": []}
     for name, path in paths.items():
         sess = session(path, args.threads)
-        runs = [time_requests(sess, tokenizer, requests, max_length) for _ in range(args.repeats)]
-        report[name] = {"size_mb": round(path.stat().st_size / 1e6, 1),
-                        "latency_ms_median_of_repeats": {k: float(np.median([r[k] for r in runs])) for k in runs[0]},
-                        "p99_by_repeat": [r["p99"] for r in runs]}
-        if not args.quality_queries:
-            continue
-        # One query at a time: INT8 scores depend on what else is in the batch.
-        scores = np.zeros(len(quality))
-        for rows in quality.groupby("query_id").indices.values():
-            part = quality.iloc[rows]
-            scores[rows] = score(sess, tokenizer, part["query"].tolist(), part["text"].tolist(), max_length)
-        mean, low, high = bootstrap_mean_ci(ndcg_per_query(quality.assign(score=scores), "score", PAPER_GAINS).to_numpy())
-        report[name] |= {"dev_ndcg": round(mean, 4), "dev_ci95": [round(low, 4), round(high, 4)]}
+        for batch in args.batches:
+            runs = [time_requests(sess, tokenizer, requests, max_length, batch) for _ in range(args.repeats)]
+            row = {"weights": name, "batch": batch, "size_mb": round(path.stat().st_size / 1e6, 1),
+                   "latency_ms_median_of_repeats": {k: float(np.median([r[k] for r in runs])) for k in runs[0]},
+                   "p99_by_repeat": [r["p99"] for r in runs]}
+            if args.quality_queries:
+                # One query at a time: INT8 scores depend on what else is in the batch.
+                scores = np.zeros(len(quality))
+                for rows in quality.groupby("query_id").indices.values():
+                    part = quality.iloc[rows]
+                    scores[rows] = score(sess, tokenizer, part["query"].tolist(), part["text"].tolist(), max_length, batch)
+                mean, low, high = bootstrap_mean_ci(ndcg_per_query(quality.assign(score=scores), "score", PAPER_GAINS).to_numpy())
+                row |= {"dev_ndcg": round(mean, 4), "dev_ci95": [round(low, 4), round(high, 4)]}
+            report["variants"].append(row)
+            print(row, flush=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

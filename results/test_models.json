@@ -1,0 +1,124 @@
+{
+  "split": "task 1, us, test",
+  "queries": 8956,
+  "models": {
+    "baseline_l12": {
+      "ndcg": 0.8562,
+      "ci95": [
+        0.8534,
+        0.8591
+      ],
+      "ndcg_by_seed": [
+        0.8562
+      ],
+      "ndcg_official_script_gains": 0.8373
+    },
+    "teacher": {
+      "ndcg": 0.8851,
+      "ci95": [
+        0.8822,
+        0.8878
+      ],
+      "ndcg_by_seed": [
+        0.8851
+      ],
+      "ndcg_official_script_gains": 0.8695
+    },
+    "l6_labels": {
+      "ndcg": 0.8611,
+      "ci95": [
+        0.8583,
+        0.8639
+      ],
+      "ndcg_by_seed": [
+        0.8608,
+        0.861,
+        0.8615
+      ],
+      "ndcg_official_script_gains": 0.8426
+    },
+    "l6_distilled": {
+      "ndcg": 0.8658,
+      "ci95": [
+        0.8629,
+        0.8686
+      ],
+      "ndcg_by_seed": [
+        0.8657,
+        0.8659,
+        0.8657
+      ],
+      "ndcg_official_script_gains": 0.8474
+    },
+    "l2_labels": {
+      "ndcg": 0.8435,
+      "ci95": [
+        0.8405,
+        0.8464
+      ],
+      "ndcg_by_seed": [
+        0.8434,
+        0.8436,
+        0.8434
+      ],
+      "ndcg_official_script_gains": 0.824
+    },
+    "l2_distilled": {
+      "ndcg": 0.8471,
+      "ci95": [
+        0.844,
+        0.8501
+      ],
+      "ndcg_by_seed": [
+        0.8473,
+        0.8471,
+        0.847
+      ],
+      "ndcg_official_script_gains": 0.8277
+    }
+  },
+  "comparisons": {
+    "l6_distilled minus l6_labels": {
+      "difference": 0.0047,
+      "ci95": [
+        0.0037,
+        0.0056
+      ]
+    },
+    "l2_distilled minus l2_labels": {
+      "difference": 0.0037,
+      "ci95": [
+        0.0028,
+        0.0045
+      ]
+    },
+    "l6_distilled minus teacher": {
+      "difference": -0.0193,
+      "ci95": [
+        -0.0213,
+        -0.0172
+      ]
+    },
+    "l2_distilled minus l6_distilled": {
+      "difference": -0.0186,
+      "ci95": [
+        -0.0205,
+        -0.0168
+      ]
+    },
+    "l6_distilled minus baseline_l12": {
+      "difference": 0.0096,
+      "ci95": [
+        0.0079,
+        0.0112
+      ]
+    },
+    "l2_distilled minus baseline_l12": {
+      "difference": -0.0091,
+      "ci95": [
+        -0.0111,
+        -0.007
+      ]
+    }
+  }
+}
