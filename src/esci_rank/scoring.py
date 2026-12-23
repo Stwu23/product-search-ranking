@@ -18,14 +18,17 @@ def pad_batch(tokenizer, encoded: list[dict], rows, device: str = "cuda") -> dic
 
 @torch.inference_mode()
 def predict(model, tokenizer, encoded: list[dict], batch_size: int = 256) -> np.ndarray:
-    """Scores in the original row order. Sorting by length only reduces padding."""
+    """Scores in the original row order. Sorting by length only reduces padding.
+
+    Runs in 32-bit on purpose. 16-bit outputs are so coarse that 17% of pairs tied
+    with another product of the same query, against 0.8% in 32-bit.
+    """
     model.eval()
     device = str(model.device)
     order = np.argsort([len(e["input_ids"]) for e in encoded])
     scores = np.zeros(len(encoded), dtype=np.float32)
     for start in range(0, len(encoded), batch_size):
         rows = order[start : start + batch_size]
-        with torch.autocast(device.split(":")[0], dtype=torch.bfloat16, enabled=device.startswith("cuda")):
-            logits = model(**pad_batch(tokenizer, encoded, rows, device)).logits
+        logits = model(**pad_batch(tokenizer, encoded, rows, device)).logits
         scores[rows] = logits.squeeze(-1).float().cpu().numpy()
     return scores

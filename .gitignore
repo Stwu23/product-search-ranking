@@ -13,6 +13,3 @@ runs/
 
 # secrets
 .env
-
-# private planning notes and process log
-PROJECT-*.md

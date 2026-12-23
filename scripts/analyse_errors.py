@@ -10,33 +10,37 @@ from pathlib import Path
 
 import pandas as pd
 
-from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, ndcg_per_query
+from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, paired_ndcg
 
-NEGATION = r"\b(?:without|not|no|non|free|less)\b|\bw/o\b"
+WITHOUT = r"\bwithout\b|\bw/o\b"
+
+
+def names_its_brand(query: str, brands: pd.Series) -> bool:
+    """The query contains a brand that at least 20% of its own candidates carry.
+
+    Matching against every brand in the catalogue flagged words such as "without",
+    "case" and "blue", because each is also somebody's brand name.
+    """
+    share = brands[brands != ""].value_counts() / len(brands)
+    return any(f" {brand} " in f" {query} " for brand in share[share >= 0.2].index)
 
 
 def query_types(split: pd.DataFrame) -> pd.DataFrame:
     """One row per query, one boolean column per type."""
-    brands = set(split["product_brand"].str.lower().str.strip()) - {""}
-    brands = {b for b in brands if len(b) > 3}
+    split = split.assign(brand=split["product_brand"].str.lower().str.strip())
     q = split.groupby("query_id").agg(query=("query", "first"), seen_share=("product_in_train", "mean"))
-    text = q["query"].str.lower()
+    text = q["query"].str.lower().str.strip()
     words = text.str.split().str.len()
+    named = {qid: names_its_brand(text[qid], g) for qid, g in split.groupby("query_id")["brand"]}
     return q.assign(
         all_queries=True,
-        negation=text.str.contains(NEGATION, regex=True),
+        says_without=text.str.contains(WITHOUT, regex=True),
         has_number=text.str.contains(r"\d"),
-        mentions_brand=[any(f" {w} " in f" {t} " for w in candidates(t) if w in brands) for t in text],
+        names_its_brand=pd.Series(named),
         short_1_2_words=words <= 2,
         long_6_plus_words=words >= 6,
         no_product_seen_in_training=q["seen_share"] == 0,
     )
-
-
-def candidates(text: str) -> list[str]:
-    """Every run of one to three words, to look up in the brand list."""
-    w = text.split()
-    return [" ".join(w[i : i + n]) for n in (1, 2, 3) for i in range(len(w) - n + 1)]
 
 
 def main() -> None:
@@ -50,7 +54,10 @@ def main() -> None:
 
     split = pd.read_parquet(f"data/processed/{args.split}.parquet")
     types = query_types(split)
-    ref, cand = (ndcg_per_query(pd.read_parquet(p), "score", PAPER_GAINS) for p in (args.reference, args.candidate))
+    ref_scores, cand_scores = pd.read_parquet(args.reference), pd.read_parquet(args.candidate)
+    ref, cand = paired_ndcg(ref_scores, cand_scores, PAPER_GAINS)
+    if set(ref.index) != set(types.index):
+        raise SystemExit("the score files do not cover this split")
     types["reference"], types["candidate"] = ref, cand
     types["change"] = types["candidate"] - types["reference"]
 
@@ -66,12 +73,15 @@ def main() -> None:
     print(pd.DataFrame(table).T.to_string())
 
     worst = types.nsmallest(args.examples, "change")
-    scores = pd.read_parquet(args.candidate)[["query_id", "product_id", "score"]]
-    rows = split.merge(scores, on=["query_id", "product_id"])
-    rows["rank"] = rows.groupby("query_id")["score"].rank(ascending=False, method="first").astype(int)
-    detail = rows[rows["query_id"].isin(worst.index) & (rows["rank"] <= 5)]
+    rows = split[split["query_id"].isin(worst.index)].copy()
+    for name, scores in [("reference_rank", ref_scores), ("rank", cand_scores)]:
+        ordered = scores.sort_values(["query_id", "score", "product_id"], ascending=[True, False, False])
+        ordered[name] = ordered.groupby("query_id").cumcount() + 1
+        rows = rows.merge(ordered[["query_id", "product_id", name]], on=["query_id", "product_id"])
+    rows["ndcg_change"] = rows["query_id"].map(worst["change"]).round(3)
+    detail = rows[(rows["rank"] <= 5) | (rows["reference_rank"] <= 5)]
     path = Path("runs") / f"worst_{args.out.stem}.csv"
-    detail.sort_values(["query_id", "rank"])[["query_id", "query", "rank", "esci_label", "product_title"]].to_csv(path, index=False)
+    detail.sort_values(["ndcg_change", "query_id", "rank"])[["query_id", "query", "ndcg_change", "rank", "reference_rank", "esci_label", "product_title"]].to_csv(path, index=False)
     print("examples:", path)
 
 

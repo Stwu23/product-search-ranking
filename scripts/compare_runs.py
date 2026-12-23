@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, ndcg_per_query
+from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, paired_ndcg
 
 
 def main() -> None:
@@ -20,9 +20,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
 
-    base, cand = (ndcg_per_query(pd.read_parquet(p), "score", PAPER_GAINS) for p in (args.baseline, args.candidate))
-    if not base.index.equals(cand.index):
-        raise SystemExit("the two runs cover different queries")
+    base, cand = paired_ndcg(pd.read_parquet(args.baseline), pd.read_parquet(args.candidate), PAPER_GAINS)
     diff = (cand - base).to_numpy()
     mean, low, high = bootstrap_mean_ci(diff)
     report = {

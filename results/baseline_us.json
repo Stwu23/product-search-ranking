@@ -1,0 +1,29 @@
+{
+  "what": "Reimplementation of the public English baseline: MiniLM-L12 cross-encoder, squared error, titles only. One seed.",
+  "command": "python scripts/train_cross_encoder.py --name baseline_us_s42 --score-test",
+  "code_commit": "747a5e9",
+  "train_pairs": 411681,
+  "train_seconds": 1008,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "test": {
+    "paper_gains": {
+      "ndcg": 0.8562,
+      "ci95": [
+        0.8534,
+        0.8591
+      ]
+    },
+    "official_script_gains": {
+      "ndcg": 0.8373,
+      "ci95": [
+        0.834,
+        0.8406
+      ]
+    }
+  },
+  "known_differences_from_the_public_script": [
+    "bfloat16 autocast during training",
+    "different held-out queries (400 in both)",
+    "seed also controls shuffling and dropout"
+  ]
+}

@@ -41,6 +41,15 @@ def ndcg_per_query(df: pd.DataFrame, score_col: str, gains: dict[str, float]) ->
     return gain.groupby(ranked["query_id"].to_numpy()).apply(lambda g: ndcg(g.to_numpy()))
 
 
+def paired_ndcg(first: pd.DataFrame, second: pd.DataFrame, gains: dict[str, float]) -> tuple[pd.Series, pd.Series]:
+    """Per-query nDCG of two rankers, only if they scored exactly the same pairs."""
+    keys = ["query_id", "product_id", "esci_label"]
+    a, b = (d[keys].sort_values(keys).reset_index(drop=True) for d in (first, second))
+    if not a.equals(b):
+        raise ValueError("the two files do not contain the same judged pairs")
+    return ndcg_per_query(first, "score", gains), ndcg_per_query(second, "score", gains)
+
+
 def bootstrap_mean_ci(
     values: np.ndarray, n_resamples: int = 2000, seed: int = 0, level: float = 0.95
 ) -> tuple[float, float, float]:

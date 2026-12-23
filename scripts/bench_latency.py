@@ -7,6 +7,7 @@ latency, not throughput under load.
 
 import argparse
 import json
+import os
 import platform
 import time
 from pathlib import Path
@@ -20,6 +21,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, ndcg_per_query
 from esci_rank.ranking import product_text
+from esci_rank.runs import input_settings
 
 
 class Named(torch.nn.Module):
@@ -82,15 +84,15 @@ def time_requests(sess, tokenizer, requests, max_length, warmup=30) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--fields", choices=["title", "attributes"], default="title")
-    parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--candidates", type=int, default=40)
-    parser.add_argument("--requests", type=int, default=300)
+    parser.add_argument("--requests", type=int, default=1000)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--quality-queries", type=int, default=2000, help="dev queries used to check nDCG after export")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    fields, max_length = input_settings(str(args.model), "dev")
+    os.environ["TOKENIZERS_PARALLELISM"] = "false"  # tokenise on one thread, like one request
 
     folder = args.model.parent / "onnx"
     folder.mkdir(exist_ok=True)
@@ -99,30 +101,32 @@ def main() -> None:
     quantize_dynamic(str(paths["fp32"]), str(paths["int8"]), weight_type=QuantType.QInt8)
 
     dev = pd.read_parquet("data/processed/dev.parquet")
-    dev["text"] = product_text(dev, args.fields)
+    dev["text"] = product_text(dev, fields)
     tokenizer = AutoTokenizer.from_pretrained(args.model)
 
     # Real lists hold about 20 judged products, so fill up to 40 with other titles.
     rng = np.random.default_rng(0)
     pool = dev["text"].to_numpy()
     requests = []
-    for query, rows in list(dev.groupby("query")["text"])[: args.requests]:
-        texts = rows.tolist()[: args.candidates]
+    lists = dev.groupby("query_id").agg(query=("query", "first"), texts=("text", list))
+    for query, rows in lists.sample(args.requests, random_state=0).itertuples(index=False):
+        texts = rows[: args.candidates]
         texts += rng.choice(pool, args.candidates - len(texts)).tolist()
         requests.append(([query] * args.candidates, texts))
 
     keep = dev["query_id"].drop_duplicates().head(args.quality_queries)
     quality = dev[dev["query_id"].isin(keep)].reset_index(drop=True)
-    report = {"model": args.model.as_posix(), "fields": args.fields, "max_length": args.max_length,
-              "candidates": args.candidates, "threads": args.threads, "cpu": platform.processor(),
+    report = {"model": args.model.as_posix(), "fields": fields, "max_length": max_length,
+              "candidates": args.candidates, "model_threads": args.threads, "tokenizer_threads": 1, "cpu": platform.processor(),
               "requests": len(requests), "repeats": args.repeats}
     for name, path in paths.items():
         sess = session(path, args.threads)
-        runs = [time_requests(sess, tokenizer, requests, args.max_length) for _ in range(args.repeats)]
+        runs = [time_requests(sess, tokenizer, requests, max_length) for _ in range(args.repeats)]
         scores = np.zeros(len(quality))
-        for start in range(0, len(quality), 64):
-            part = quality.iloc[start : start + 64]
-            scores[start : start + 64] = score(sess, tokenizer, part["query"].tolist(), part["text"].tolist(), args.max_length)
+        # One query at a time: INT8 scores depend on what else is in the batch.
+        for rows in quality.groupby("query_id").indices.values():
+            part = quality.iloc[rows]
+            scores[rows] = score(sess, tokenizer, part["query"].tolist(), part["text"].tolist(), max_length)
         mean, low, high = bootstrap_mean_ci(ndcg_per_query(quality.assign(score=scores), "score", PAPER_GAINS).to_numpy())
         report[name] = {"size_mb": round(path.stat().st_size / 1e6, 1),
                         "latency_ms_median_of_repeats": {k: float(np.median([r[k] for r in runs])) for k in runs[0]},
