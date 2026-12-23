@@ -1,0 +1,11 @@
+bm25s==0.3.17
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==27.0.0
+PyStemmer==3.2.1
+pytest==9.2.0
+pytrec_eval-terrier==0.5.11
+scikit-learn==1.10.0
+sentence-transformers==6.3.0
+torch==2.14.1+cu126
+transformers==5.27.1

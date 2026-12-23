@@ -1,0 +1,54 @@
+{
+  "data": {
+    "split": "task 1, us, test",
+    "queries": 8956,
+    "pairs": 181701,
+    "catalogue_products": 1215854,
+    "label_share": {
+      "E": 0.4387,
+      "S": 0.3498,
+      "I": 0.1669,
+      "C": 0.0446
+    }
+  },
+  "python": "3.12.16",
+  "random": {
+    "paper_gains": {
+      "ndcg_mean": 0.7465,
+      "ndcg_by_seed": [
+        0.748,
+        0.7462,
+        0.7469,
+        0.7458,
+        0.7456
+      ]
+    },
+    "official_script_gains": {
+      "ndcg_mean": 0.714,
+      "ndcg_by_seed": [
+        0.7156,
+        0.7138,
+        0.7144,
+        0.7133,
+        0.7128
+      ]
+    }
+  },
+  "bm25_title": {
+    "paper_gains": {
+      "ndcg": 0.8223,
+      "ci95": [
+        0.8191,
+        0.8252
+      ]
+    },
+    "official_script_gains": {
+      "ndcg": 0.801,
+      "ci95": [
+        0.7974,
+        0.8043
+      ]
+    },
+    "seconds": 42.3
+  }
+}

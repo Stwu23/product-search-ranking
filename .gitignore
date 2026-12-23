@@ -1,0 +1,18 @@
+# environments and caches
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# data and models are downloaded or trained, never committed
+data/
+models/
+runs/
+
+# secrets
+.env
+
+# private planning notes and process log
+PROJECT-*.md
