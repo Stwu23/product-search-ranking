@@ -88,10 +88,10 @@ def main() -> None:
     parser.add_argument("--requests", type=int, default=1000)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--threads", type=int, default=4)
-    parser.add_argument("--quality-queries", type=int, default=2000, help="dev queries used to check nDCG after export")
+    parser.add_argument("--quality-queries", type=int, default=2000, help="dev queries used to check nDCG after export; 0 to skip")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    fields, max_length = input_settings(str(args.model), "dev")
+    fields, max_length = input_settings(str(args.model), "dev" if args.quality_queries else None)
     os.environ["TOKENIZERS_PARALLELISM"] = "false"  # tokenise on one thread, like one request
 
     folder = args.model.parent / "onnx"
@@ -122,16 +122,18 @@ def main() -> None:
     for name, path in paths.items():
         sess = session(path, args.threads)
         runs = [time_requests(sess, tokenizer, requests, max_length) for _ in range(args.repeats)]
-        scores = np.zeros(len(quality))
+        report[name] = {"size_mb": round(path.stat().st_size / 1e6, 1),
+                        "latency_ms_median_of_repeats": {k: float(np.median([r[k] for r in runs])) for k in runs[0]},
+                        "p99_by_repeat": [r["p99"] for r in runs]}
+        if not args.quality_queries:
+            continue
         # One query at a time: INT8 scores depend on what else is in the batch.
+        scores = np.zeros(len(quality))
         for rows in quality.groupby("query_id").indices.values():
             part = quality.iloc[rows]
             scores[rows] = score(sess, tokenizer, part["query"].tolist(), part["text"].tolist(), max_length)
         mean, low, high = bootstrap_mean_ci(ndcg_per_query(quality.assign(score=scores), "score", PAPER_GAINS).to_numpy())
-        report[name] = {"size_mb": round(path.stat().st_size / 1e6, 1),
-                        "latency_ms_median_of_repeats": {k: float(np.median([r[k] for r in runs])) for k in runs[0]},
-                        "p99_by_repeat": [r["p99"] for r in runs],
-                        "dev_ndcg": round(mean, 4), "dev_ci95": [round(low, 4), round(high, 4)]}
+        report[name] |= {"dev_ndcg": round(mean, 4), "dev_ci95": [round(low, 4), round(high, 4)]}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))

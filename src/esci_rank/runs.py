@@ -4,8 +4,11 @@ import json
 from pathlib import Path
 
 
-def input_settings(model: str, split: str) -> tuple[str, int]:
-    """Product fields and max length used in training. Hub models get the title defaults."""
+def input_settings(model: str, split: str | None) -> tuple[str, int]:
+    """Product fields and max length used in training. Hub models get the title defaults.
+
+    Pass split=None when no quality is measured.
+    """
     report = Path(model).parent / "report.json"
     if not Path(model).exists():
         return "title", 128

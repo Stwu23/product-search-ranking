@@ -38,6 +38,7 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--max-pairs", type=int, default=128)
+    parser.add_argument("--accumulate", type=int, default=1, help="batches per optimiser step; use with a smaller --max-pairs for long text")
     parser.add_argument("--max-list", type=int, default=32)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--seed", type=int, default=0)
@@ -45,6 +46,9 @@ def main() -> None:
     args = parser.parse_args()
 
     torch.manual_seed(args.seed)
+    # Fail with an out-of-memory error instead of spilling into system memory, which
+    # Windows does silently and which made one run several times slower.
+    torch.cuda.set_per_process_memory_fraction(0.75)
     rng = np.random.default_rng(args.seed)
     out = Path("runs") / args.name
     out.mkdir(parents=True, exist_ok=True)
@@ -77,7 +81,7 @@ def main() -> None:
     optimizer = torch.optim.AdamW(
         [{"params": [p for n, p in named if not no_decay(n)], "weight_decay": 0.01},
          {"params": [p for n, p in named if no_decay(n)], "weight_decay": 0.0}], lr=args.lr, fused=True)
-    schedule = get_linear_schedule_with_warmup(optimizer, int(0.1 * total), total)
+    schedule = get_linear_schedule_with_warmup(optimizer, int(0.1 * total / args.accumulate), total // args.accumulate)
     label_loss = {"listwise": listwise_loss, "mse": pointwise_loss}[args.loss]
 
     model.train()
@@ -94,13 +98,14 @@ def main() -> None:
                 loss = loss + args.label_weight * label_loss(scores, gains[rows].cuda(), sizes)
             if args.label_weight < 1:
                 loss = loss + (1 - args.label_weight) * distillation_loss(scores, teacher[rows].cuda(), sizes, args.temperature)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            optimizer.step()
-            schedule.step()
-            optimizer.zero_grad(set_to_none=True)
+            (loss / args.accumulate).backward()
             running += loss.item()
             step += 1
+            if step % args.accumulate == 0:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                optimizer.step()
+                schedule.step()
+                optimizer.zero_grad(set_to_none=True)
             if step % 250 == 0:
                 rate = step / (time.perf_counter() - start)
                 print(f"step {step}/{total}  loss {running / 250:.4f}  {rate:.1f} it/s", flush=True)
