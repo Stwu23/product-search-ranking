@@ -22,15 +22,36 @@ from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, ndcg_per_query
 from esci_rank.ranking import product_text
 
 
+class Named(torch.nn.Module):
+    """Fix the input order. The tokenizer and the model list their inputs in
+    different orders, and a positional export silently swaps two of them."""
+
+    def __init__(self, model, names):
+        super().__init__()
+        self.model, self.names = model, names
+
+    def forward(self, *tensors):
+        return self.model(**dict(zip(self.names, tensors)), return_dict=False)[0]
+
+
 def export(model_dir: Path, onnx_path: Path) -> None:
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
     model = AutoModelForSequenceClassification.from_pretrained(model_dir, attn_implementation="eager").eval()
     sample = tokenizer(["red mug"] * 2, ["Ceramic mug, red", "Blue plate"], padding=True, return_tensors="pt")
     names = list(sample.keys())
     axes = {n: {0: "batch", 1: "tokens"} for n in names} | {"logits": {0: "batch"}}
-    model.config.return_dict = False
-    torch.onnx.export(model, tuple(sample[n] for n in names), str(onnx_path), input_names=names,
+    torch.onnx.export(Named(model, names), tuple(sample[n] for n in names), str(onnx_path), input_names=names,
                       output_names=["logits"], dynamic_axes=axes, opset_version=17, dynamo=False)
+
+    # A wrong export still returns plausible scores, so compare against PyTorch.
+    queries = ["red mug", "running shoes", "usb c cable 6 ft"] * 2
+    products = ["Red ceramic mug", "Mens trail running shoe", "Blue plate set of 4", "Mug tree", "", "USB-C cable, 6 feet, braided"]
+    enc = tokenizer(queries, products, padding=True, return_tensors="pt")
+    with torch.inference_mode():
+        expected = model(**enc).logits[:, 0].numpy()
+    actual = score(session(onnx_path, 1), tokenizer, queries, products, 128)
+    if not np.allclose(expected, actual, atol=1e-3):
+        raise SystemExit(f"ONNX export disagrees with PyTorch: {expected} vs {actual}")
 
 
 def session(path: Path, threads: int) -> ort.InferenceSession:
