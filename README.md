@@ -14,10 +14,10 @@ INT8 weights and batches of 10.
 |---|---|---|---|---|
 | Random order (5 seeds) | 0.7465 | – | – | – |
 | BM25 on titles | 0.8223 | 0.8191–0.8252 | – | – |
-| 2-layer student, labels only (3 seeds) | 0.8435 | 0.8405–0.8464 | same speed as distilled | |
+| 2-layer student, labels only (3 seeds) | 0.8435 | 0.8405–0.8464 | same architecture as distilled | |
 | 2-layer student, distilled (3 seeds) | 0.8471 | 0.8440–0.8501 | 19 ms | 28 ms |
 | MiniLM-L12, public baseline recipe (1 seed) | 0.8562 | 0.8534–0.8591 | 91 ms | 121 ms |
-| 6-layer student, labels only (3 seeds) | 0.8611 | 0.8583–0.8639 | same speed as distilled | |
+| 6-layer student, labels only (3 seeds) | 0.8611 | 0.8583–0.8639 | same architecture as distilled | |
 | **6-layer student, distilled (3 seeds)** | **0.8658** | 0.8629–0.8686 | 48 ms | 64 ms |
 | Teacher, 150M parameters (1 seed) | 0.8851 | 0.8822–0.8878 | 1.8 s | – |
 
@@ -102,7 +102,8 @@ brand, color and bullet points, while the students read titles only.
   appears on both sides. About 20 differ only in word order or punctuation.
 - **Uncertainty:** 95% bootstrap intervals over queries. Rankers are compared with
   paired differences on the same queries, averaged over seeds. The intervals cover
-  the choice of queries, not training randomness; seeds differed by at most 0.0007.
+  the choice of queries, not training randomness; seeds differed by at most 0.0007
+  on the test set.
 
 ## Problems found on the way
 
@@ -155,13 +156,13 @@ Score the teacher on the test split in the same way as the student, then build t
 tables. For several seeds, list their score files separated by commas:
 
 ```bash
-python scripts/report_models.py --out results/test_models.json \
+python scripts/report_models.py --out results/my_test_models.json \
     --model baseline=runs/baseline_us_s42/test_scores.parquet \
     --model teacher=runs/teacher/test_scores.parquet \
     --model student=runs/student/test_scores.parquet \
     --compare student:teacher --compare student:baseline
 python scripts/analyse_errors.py --reference runs/teacher/test_scores.parquet \
-    --candidate runs/student/test_scores.parquet --out results/errors_student_vs_teacher.json
+    --candidate runs/student/test_scores.parquet --out results/my_errors.json
 ```
 
 ## Limits
