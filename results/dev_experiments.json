@@ -1,0 +1,669 @@
+{
+  "split": "dev, 2,000 queries held out from train",
+  "note": "One seed each, except the students. Train times are from a laptop whose GPU clock varied.",
+  "runs": [
+    {
+      "run": "student_l2_distilled_s0",
+      "commit": "53922e9",
+      "parameters": 15615745,
+      "train_seconds": 297,
+      "peak_gpu_gb": 0.9,
+      "dev_ndcg": 0.844,
+      "dev_ci95": [
+        0.8373,
+        0.8504
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l2_distilled_s1",
+      "commit": "53922e9",
+      "parameters": 15615745,
+      "train_seconds": 271,
+      "peak_gpu_gb": 0.9,
+      "dev_ndcg": 0.8437,
+      "dev_ci95": [
+        0.837,
+        0.8503
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 1,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l2_distilled_s2",
+      "commit": "53922e9",
+      "parameters": 15615745,
+      "train_seconds": 268,
+      "peak_gpu_gb": 0.9,
+      "dev_ndcg": 0.8445,
+      "dev_ci95": [
+        0.8379,
+        0.8511
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 2,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l2_labels_s0",
+      "commit": "53922e9",
+      "parameters": 15615745,
+      "train_seconds": 316,
+      "peak_gpu_gb": 0.9,
+      "dev_ndcg": 0.8416,
+      "dev_ci95": [
+        0.8351,
+        0.8483
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l2_labels_s1",
+      "commit": "53922e9",
+      "parameters": 15615745,
+      "train_seconds": 366,
+      "peak_gpu_gb": 0.9,
+      "dev_ndcg": 0.8404,
+      "dev_ci95": [
+        0.8337,
+        0.8471
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 1,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l2_labels_s2",
+      "commit": "53922e9",
+      "parameters": 15615745,
+      "train_seconds": 270,
+      "peak_gpu_gb": 0.9,
+      "dev_ndcg": 0.842,
+      "dev_ci95": [
+        0.8352,
+        0.8485
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 2,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l6_distilled_s0",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 736,
+      "peak_gpu_gb": 2.08,
+      "dev_ndcg": 0.8612,
+      "dev_ci95": [
+        0.8546,
+        0.8675
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l6_distilled_s1",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 734,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8605,
+      "dev_ci95": [
+        0.8539,
+        0.867
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 1,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l6_distilled_s2",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 731,
+      "peak_gpu_gb": 2.08,
+      "dev_ndcg": 0.8608,
+      "dev_ci95": [
+        0.8542,
+        0.8671
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 2,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l6_labels_s0",
+      "commit": "0d53a78",
+      "parameters": 22713601,
+      "train_seconds": 732,
+      "peak_gpu_gb": 2.08,
+      "dev_ndcg": 0.8578,
+      "dev_ci95": [
+        0.8511,
+        0.8642
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l6_labels_s1",
+      "commit": "0d53a78",
+      "parameters": 22713601,
+      "train_seconds": 735,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8575,
+      "dev_ci95": [
+        0.8508,
+        0.864
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 1,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "student_l6_labels_s2",
+      "commit": "0d53a78",
+      "parameters": 22713601,
+      "train_seconds": 732,
+      "peak_gpu_gb": 2.08,
+      "dev_ndcg": 0.8582,
+      "dev_ci95": [
+        0.8515,
+        0.8645
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 2,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "teacher",
+      "commit": "59f15f9",
+      "parameters": 149605633,
+      "train_seconds": 7496,
+      "peak_gpu_gb": 4.21,
+      "dev_ndcg": 0.8782,
+      "dev_ci95": [
+        0.8718,
+        0.8845
+      ],
+      "args": {
+        "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+        "fields": "attributes",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 1,
+        "lr": 2e-05,
+        "max_pairs": 64,
+        "accumulate": 2,
+        "checkpointing": true,
+        "max_list": 32,
+        "max_length": 256,
+        "seed": 0,
+        "train_queries": 0
+      }
+    },
+    {
+      "run": "tune_distill_labels",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 234,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8508,
+      "dev_ci95": [
+        0.8444,
+        0.8574
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_distill_w0.5_t1",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 240,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8547,
+      "dev_ci95": [
+        0.8484,
+        0.8611
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.5,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_distill_w0.5_t2",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 239,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8548,
+      "dev_ci95": [
+        0.8483,
+        0.8612
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.5,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_distill_w0_t1",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 234,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8548,
+      "dev_ci95": [
+        0.8484,
+        0.8612
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_distill_w0_t2",
+      "commit": "cbe7e17",
+      "parameters": 22713601,
+      "train_seconds": 234,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8551,
+      "dev_ci95": [
+        0.8487,
+        0.8615
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": "runs\\teacher\\train_scores.parquet",
+        "label_weight": 0.0,
+        "temperature": 2.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_gte_attr_list",
+      "commit": "0d53a78",
+      "parameters": 149605633,
+      "train_seconds": 796,
+      "peak_gpu_gb": 4.7,
+      "dev_ndcg": 0.8701,
+      "dev_ci95": [
+        0.8638,
+        0.8764
+      ],
+      "args": {
+        "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+        "fields": "attributes",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 1,
+        "lr": 2e-05,
+        "max_pairs": 64,
+        "accumulate": 2,
+        "checkpointing": true,
+        "max_list": 32,
+        "max_length": 256,
+        "seed": 0,
+        "train_queries": 2000
+      }
+    },
+    {
+      "run": "tune_gte_title_list",
+      "commit": "2b8907f",
+      "parameters": 149605633,
+      "train_seconds": 213,
+      "peak_gpu_gb": 3.45,
+      "dev_ndcg": 0.8628,
+      "dev_ci95": [
+        0.8566,
+        0.8692
+      ],
+      "args": {
+        "model": "Alibaba-NLP/gte-reranker-modernbert-base",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 1,
+        "lr": 2e-05,
+        "max_pairs": 64,
+        "accumulate": 2,
+        "checkpointing": true,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 2000
+      }
+    },
+    {
+      "run": "tune_l6_attr_list",
+      "commit": "2b8907f",
+      "parameters": 22713601,
+      "train_seconds": 287,
+      "peak_gpu_gb": 2.21,
+      "dev_ndcg": 0.8563,
+      "dev_ci95": [
+        0.8499,
+        0.8625
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "attributes",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 1,
+        "lr": 3e-05,
+        "max_pairs": 64,
+        "accumulate": 2,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 256,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_l6_title_list",
+      "commit": "22b7467",
+      "parameters": 22713601,
+      "train_seconds": 116,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8474,
+      "dev_ci95": [
+        0.841,
+        0.8538
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 1,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    },
+    {
+      "run": "tune_l6_title_mse",
+      "commit": "22b7467",
+      "parameters": 22713601,
+      "train_seconds": 104,
+      "peak_gpu_gb": 2.09,
+      "dev_ndcg": 0.8438,
+      "dev_ci95": [
+        0.8374,
+        0.8501
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "fields": "title",
+        "loss": "mse",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 1,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 0,
+        "train_queries": 6000
+      }
+    }
+  ]
+}

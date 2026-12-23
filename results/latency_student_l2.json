@@ -1,0 +1,93 @@
+{
+  "model": "runs/student_l2_distilled_s0/model",
+  "fields": "title",
+  "max_length": 128,
+  "candidates": 40,
+  "model_threads": 4,
+  "tokenizer_threads": 1,
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "requests": 1000,
+  "repeats": 3,
+  "variants": [
+    {
+      "weights": "fp32",
+      "batch": 40,
+      "size_mb": 62.5,
+      "latency_ms_median_of_repeats": {
+        "p50": 49.3,
+        "p95": 68.6,
+        "p99": 86.0
+      },
+      "p99_by_repeat": [
+        94.1,
+        82.9,
+        86.0
+      ],
+      "dev_ndcg": 0.844,
+      "dev_ci95": [
+        0.8373,
+        0.8504
+      ]
+    },
+    {
+      "weights": "fp32",
+      "batch": 10,
+      "size_mb": 62.5,
+      "latency_ms_median_of_repeats": {
+        "p50": 36.3,
+        "p95": 47.2,
+        "p99": 52.1
+      },
+      "p99_by_repeat": [
+        55.7,
+        50.6,
+        52.1
+      ],
+      "dev_ndcg": 0.844,
+      "dev_ci95": [
+        0.8373,
+        0.8504
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 40,
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 26.0,
+        "p95": 36.8,
+        "p99": 46.9
+      },
+      "p99_by_repeat": [
+        50.9,
+        46.9,
+        45.7
+      ],
+      "dev_ndcg": 0.8437,
+      "dev_ci95": [
+        0.8372,
+        0.8504
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 10,
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 19.4,
+        "p95": 24.1,
+        "p99": 27.5
+      },
+      "p99_by_repeat": [
+        44.2,
+        27.5,
+        26.0
+      ],
+      "dev_ndcg": 0.8442,
+      "dev_ci95": [
+        0.8376,
+        0.8509
+      ]
+    }
+  ]
+}

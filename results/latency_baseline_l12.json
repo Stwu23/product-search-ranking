@@ -1,0 +1,73 @@
+{
+  "model": "runs/baseline_us_s42/model",
+  "fields": "title",
+  "max_length": 512,
+  "candidates": 40,
+  "model_threads": 4,
+  "tokenizer_threads": 1,
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "requests": 200,
+  "repeats": 3,
+  "variants": [
+    {
+      "weights": "fp32",
+      "batch": 40,
+      "size_mb": 133.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 257.3,
+        "p95": 361.5,
+        "p99": 433.9
+      },
+      "p99_by_repeat": [
+        429.3,
+        434.5,
+        433.9
+      ]
+    },
+    {
+      "weights": "fp32",
+      "batch": 10,
+      "size_mb": 133.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 179.2,
+        "p95": 227.8,
+        "p99": 247.8
+      },
+      "p99_by_repeat": [
+        247.7,
+        247.8,
+        251.2
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 40,
+      "size_mb": 33.9,
+      "latency_ms_median_of_repeats": {
+        "p50": 123.8,
+        "p95": 175.9,
+        "p99": 218.8
+      },
+      "p99_by_repeat": [
+        217.5,
+        218.8,
+        221.2
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 10,
+      "size_mb": 33.9,
+      "latency_ms_median_of_repeats": {
+        "p50": 90.6,
+        "p95": 109.5,
+        "p99": 121.3
+      },
+      "p99_by_repeat": [
+        121.7,
+        120.7,
+        121.3
+      ]
+    }
+  ]
+}
