@@ -4,15 +4,24 @@ import numpy as np
 import torch
 
 
-def encode(tokenizer, queries: list[str], products: list[str], max_length: int) -> list[dict]:
-    """Token ids for every pair. Only the product side is truncated, never the query."""
-    enc = tokenizer(queries, products, truncation="only_second", max_length=max_length, padding=False)
-    keys = list(enc.keys())
-    return [dict(zip(keys, row)) for row in zip(*(enc[k] for k in keys))]
+def encode(tokenizer, queries: list[str], products: list[str], max_length: int, chunk: int = 20_000) -> list[dict]:
+    """Token ids for every pair. Only the product side is truncated, never the query.
+
+    Works in chunks and keeps compact arrays. Tokenising 380,000 long texts in one
+    call held more than 10 GB of memory.
+    """
+    encoded = []
+    for start in range(0, len(queries), chunk):
+        enc = tokenizer(queries[start : start + chunk], products[start : start + chunk], truncation="only_second",
+                        max_length=max_length, padding=False)
+        keys = list(enc.keys())
+        encoded += [{k: np.asarray(v, dtype=np.int32) for k, v in zip(keys, row)} for row in zip(*(enc[k] for k in keys))]
+    return encoded
 
 
 def pad_batch(tokenizer, encoded: list[dict], rows, device: str = "cuda") -> dict:
-    batch = tokenizer.pad([encoded[i] for i in rows], padding=True, pad_to_multiple_of=8, return_tensors="pt")
+    items = [{k: v.tolist() for k, v in encoded[i].items()} for i in rows]
+    batch = tokenizer.pad(items, padding=True, pad_to_multiple_of=8, return_tensors="pt")
     return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
 
 
