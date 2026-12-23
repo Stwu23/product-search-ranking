@@ -6,6 +6,7 @@ reading examples, not as exact categories.
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -25,7 +26,12 @@ def names_its_brand(query: str, brands: pd.Series) -> bool:
     return any(f" {brand} " in f" {query} " for brand in share[share >= 0.2].index)
 
 
-def query_types(split: pd.DataFrame) -> pd.DataFrame:
+def has_unknown_word(query: str, known: set[str]) -> bool:
+    """A word of four or more letters that is in no training title: mostly typos and rare names."""
+    return any(word not in known for word in re.findall(r"[a-z]{4,}", query))
+
+
+def query_types(split: pd.DataFrame, known: set[str]) -> pd.DataFrame:
     """One row per query, one boolean column per type."""
     split = split.assign(brand=split["product_brand"].str.lower().str.strip())
     q = split.groupby("query_id").agg(query=("query", "first"), seen_share=("product_in_train", "mean"))
@@ -37,6 +43,7 @@ def query_types(split: pd.DataFrame) -> pd.DataFrame:
         says_without=text.str.contains(WITHOUT, regex=True),
         has_number=text.str.contains(r"\d"),
         names_its_brand=pd.Series(named),
+        has_unknown_word=text.map(lambda t: has_unknown_word(t, known)),
         short_1_2_words=words <= 2,
         long_6_plus_words=words >= 6,
         no_product_seen_in_training=q["seen_share"] == 0,
@@ -53,7 +60,9 @@ def main() -> None:
     args = parser.parse_args()
 
     split = pd.read_parquet(f"data/processed/{args.split}.parquet")
-    types = query_types(split)
+    titles = pd.read_parquet("data/processed/train.parquet", columns=["product_title"])["product_title"].drop_duplicates()
+    known = set(re.findall(r"[a-z]{4,}", " ".join(titles.dropna()).lower()))
+    types = query_types(split, known)
     ref_scores, cand_scores = pd.read_parquet(args.reference), pd.read_parquet(args.candidate)
     ref, cand = paired_ndcg(ref_scores, cand_scores, PAPER_GAINS)
     if set(ref.index) != set(types.index):

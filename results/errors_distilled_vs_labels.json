@@ -1,0 +1,87 @@
+{
+  "reference": "runs/student_l6_labels_s0/test_scores.parquet",
+  "candidate": "runs/student_l6_distilled_s0/test_scores.parquet",
+  "split": "test",
+  "by_query_type": {
+    "all_queries": {
+      "queries": 8956,
+      "reference": 0.8608,
+      "candidate": 0.8657,
+      "change": 0.0049,
+      "ci95": [
+        0.0037,
+        0.006
+      ]
+    },
+    "says_without": {
+      "queries": 515,
+      "reference": 0.8417,
+      "candidate": 0.8471,
+      "change": 0.0054,
+      "ci95": [
+        0.0014,
+        0.0092
+      ]
+    },
+    "has_number": {
+      "queries": 1834,
+      "reference": 0.8582,
+      "candidate": 0.865,
+      "change": 0.0068,
+      "ci95": [
+        0.004,
+        0.0097
+      ]
+    },
+    "names_its_brand": {
+      "queries": 1146,
+      "reference": 0.8818,
+      "candidate": 0.8863,
+      "change": 0.0046,
+      "ci95": [
+        0.0015,
+        0.0079
+      ]
+    },
+    "has_unknown_word": {
+      "queries": 1049,
+      "reference": 0.8315,
+      "candidate": 0.839,
+      "change": 0.0075,
+      "ci95": [
+        0.0033,
+        0.0115
+      ]
+    },
+    "short_1_2_words": {
+      "queries": 1755,
+      "reference": 0.8584,
+      "candidate": 0.8628,
+      "change": 0.0044,
+      "ci95": [
+        0.0017,
+        0.0073
+      ]
+    },
+    "long_6_plus_words": {
+      "queries": 1245,
+      "reference": 0.8496,
+      "candidate": 0.857,
+      "change": 0.0075,
+      "ci95": [
+        0.004,
+        0.0112
+      ]
+    },
+    "no_product_seen_in_training": {
+      "queries": 1620,
+      "reference": 0.8669,
+      "candidate": 0.8713,
+      "change": 0.0043,
+      "ci95": [
+        0.0016,
+        0.0072
+      ]
+    }
+  }
+}

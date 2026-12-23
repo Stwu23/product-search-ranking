@@ -46,3 +46,10 @@ def test_brand_words_count_only_when_candidates_carry_the_brand():
     assert names("lg washer", pd.Series(["lg", "lg", "samsung"]))
     assert not names("mug without handle", pd.Series(["without"] + ["acme"] * 9))
     assert not names("algae cleaner", pd.Series(["lg", "lg"]))
+
+
+def test_unknown_words_are_those_missing_from_training_titles():
+    known = {"copic", "markers", "infuser"}
+    assert analyse_errors.has_unknown_word("copek markers", known)
+    assert not analyse_errors.has_unknown_word("copic markers 6x9", known)
+    assert not analyse_errors.has_unknown_word("tv 4k", known)
