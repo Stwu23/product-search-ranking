@@ -1,6 +1,6 @@
 {
   "split": "dev, 2,000 queries held out from train",
-  "note": "One seed each, except the students. Train times are from a laptop whose GPU clock varied.",
+  "note": "One seed each, except the students. Train times are from a laptop whose GPU clock varied. All scores are 32-bit; two early runs were rescored after the switch from 16-bit.",
   "runs": [
     {
       "run": "student_l2_distilled_s0",
@@ -617,10 +617,10 @@
       "parameters": 22713601,
       "train_seconds": 116,
       "peak_gpu_gb": 2.09,
-      "dev_ndcg": 0.8474,
+      "dev_ndcg": 0.8478,
       "dev_ci95": [
-        0.841,
-        0.8538
+        0.8413,
+        0.8542
       ],
       "args": {
         "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
@@ -644,10 +644,10 @@
       "parameters": 22713601,
       "train_seconds": 104,
       "peak_gpu_gb": 2.09,
-      "dev_ndcg": 0.8438,
+      "dev_ndcg": 0.8436,
       "dev_ci95": [
-        0.8374,
-        0.8501
+        0.837,
+        0.8499
       ],
       "args": {
         "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",

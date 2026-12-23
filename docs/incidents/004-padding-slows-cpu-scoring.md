@@ -1,4 +1,4 @@
-# 004: Almost half of the CPU work was padding
+# 004: Padding slowed down CPU scoring
 
 **Impact.** The 6-layer student missed the 50 ms target by a wide margin: 116 ms
 at p99 with INT8 weights, for 40 products per request.
@@ -11,7 +11,7 @@ in one batch, **47% of the tokens were padding**, and one long title slowed down
 the whole request.
 
 Sorting the 40 pairs by length and running them in smaller batches, on 150
-requests from the dev set:
+requests from the dev set (a one-off script, not in this repository):
 
 | Pairs per batch | Padding | p50 | p99 |
 |---|---|---|---|
@@ -25,9 +25,12 @@ Below 10 the overhead of extra model calls cancels the gain.
 ## Fix
 
 The benchmark sorts by length and runs batches of 10. It times one batch of 40 as
-well, so the effect stays visible. In the full
-benchmark with 1,000 requests, p99 fell from 116 ms to 64 ms for the 6-layer
-student and from 47 ms to 28 ms for the 2-layer one.
+well, so the effect stays visible. In the full benchmark with 1,000 requests, the
+6-layer student went from 66 to 48 ms at p50 and from 116 to 64 ms at p99. The
+2-layer one went from 26 to 19 ms and from 47 to 28 ms.
+
+The time falls less than the token count suggests, because smaller batches add
+model calls.
 
 INT8 scores depend slightly on which pairs share a batch, so nDCG is measured
 again for each batch size.

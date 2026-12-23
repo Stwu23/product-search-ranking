@@ -8,20 +8,30 @@ model answers on a CPU, and which queries get worse.
 
 Amazon ESCI, task 1, English test set: 8,956 queries and 181,701 judged pairs.
 Latency is for ordering 40 products on 4 CPU threads, one request at a time, with
-INT8 weights.
+INT8 weights and batches of 10.
 
 | Ranker | nDCG | 95% CI | p50 | p99 |
 |---|---|---|---|---|
 | Random order (5 seeds) | 0.7465 | – | – | – |
 | BM25 on titles | 0.8223 | 0.8191–0.8252 | – | – |
+| 2-layer student, labels only (3 seeds) | 0.8435 | 0.8405–0.8464 | same speed as distilled | |
 | 2-layer student, distilled (3 seeds) | 0.8471 | 0.8440–0.8501 | 19 ms | 28 ms |
 | MiniLM-L12, public baseline recipe (1 seed) | 0.8562 | 0.8534–0.8591 | 91 ms | 121 ms |
+| 6-layer student, labels only (3 seeds) | 0.8611 | 0.8583–0.8639 | same speed as distilled | |
 | **6-layer student, distilled (3 seeds)** | **0.8658** | 0.8629–0.8686 | 48 ms | 64 ms |
 | Teacher, 150M parameters (1 seed) | 0.8851 | 0.8822–0.8878 | 1.8 s | – |
 
-nDCG is from the 32-bit models. INT8 changed it by at most 0.0011 for the two students
-on 2,000 held-out queries. Students are timed on seed 0, with 1,000 requests; the
-teacher on 20 requests, so it has no p99.
+How to read the latency columns:
+
+- The time covers tokenising, sorting, padding and the model. It leaves out
+  retrieval, looking up product text and the network.
+- Queries have about 20 judged products on average, so each request was filled up to
+  40 with random titles from other queries.
+- Students were timed on seed 0 with 1,000 requests, the baseline with 200 and the
+  teacher with 20, too few for a p99.
+- nDCG is from the 32-bit models. On 2,000 held-out queries INT8 lowered it by 0.0011
+  for the 6-layer student and did not lower it for the 2-layer one. The effect on the
+  baseline and the teacher was not measured.
 
 **What this shows**
 
@@ -29,20 +39,23 @@ teacher on 20 requests, so it has no p99.
   student (95% CI 0.0037–0.0056) and 0.0037 to the 2-layer one (0.0028–0.0045),
   compared with the same model trained on labels only.
 - **The 6-layer student beats the 12-layer public recipe** by 0.0096
-  (0.0079–0.0112) with half the layers. The training loss and starting weights
-  differ too, so this is not the effect of distillation alone.
-- **Padding was almost half of the CPU work.** Sorting the 40 pairs by length and
-  running them in batches of 10 cut the 6-layer student's p99 from 116 ms to 64 ms.
-  See [incident 004](docs/incidents/004-padding-doubles-latency.md).
+  (0.0079–0.0112) with half the layers. About half of that gain, 0.0049
+  (0.0033–0.0065), is there without distillation: the loss, epochs, learning rate,
+  batches and starting weights all differ from the recipe.
+- **Almost half of the tokens were padding.** Sorting the 40 pairs by length and
+  running them in batches of 10 cut the 6-layer student's p50 from 66 to 48 ms and its
+  p99 from 116 to 64 ms. See
+  [incident 004](docs/incidents/004-padding-slows-cpu-scoring.md).
 
-**Targets set before the experiments**
+**Initial targets**
 
 | Target | 6-layer student | 2-layer student |
 |---|---|---|
 | p99 below 50 ms | 64 ms, missed | 28 ms, met |
 | At least 98% of the teacher's nDCG | 97.8%, missed | 95.7%, missed |
 
-No model met both. The 98% target was also too easy to read as success: random
+No model met both. A third target, better product retrieval, was dropped from this
+version. The 98% target was also too easy to read as success: random
 order already reaches 84% of the teacher. Counted from random order, the 6-layer
 student keeps 86% of the teacher's gain and the 2-layer student 73%.
 
@@ -57,11 +70,11 @@ Change in nDCG from the teacher to the 6-layer student, by query type (seed 0):
 | Queries | Count | Change | 95% CI |
 |---|---|---|---|
 | All | 8,956 | -0.0194 | -0.0214 to -0.0173 |
-| With a word that no training title contains | 1,049 | -0.0307 | -0.0381 to -0.0235 |
+| With a word of 4+ letters that no training title contains | 1,049 | -0.0307 | -0.0381 to -0.0235 |
 | One or two words | 1,755 | -0.0271 | -0.0317 to -0.0223 |
 | Says "without" | 515 | -0.0102 | -0.0164 to -0.0042 |
 
-The first group is mostly misspellings and rare names. The student tends to match
+Many queries in the second row are misspellings or rare names. The student tends to match
 words that look alike: for "ifuser" (infuser) it ranks an oil diffuser first, and
 for "copek markers" (Copic) another brand's markers. This group was defined after
 reading the 100 worst queries, then measured on all of them, so treat it as a lead
@@ -88,14 +101,15 @@ brand, color and bullet points, while the students read titles only.
 - **Splits:** the official train and test split. No identical query (ignoring case)
   appears on both sides. About 20 differ only in word order or punctuation.
 - **Uncertainty:** 95% bootstrap intervals over queries. Rankers are compared with
-  paired differences on the same queries, averaged over seeds.
+  paired differences on the same queries, averaged over seeds. The intervals cover
+  the choice of queries, not training randomness; seeds differed by at most 0.0007.
 
 ## Problems found on the way
 
 - [001](docs/incidents/001-official-metric-swaps-labels.md): the public scoring script swaps two label gains
 - [002](docs/incidents/002-onnx-export-swapped-inputs.md): the ONNX export silently swapped two inputs
 - [003](docs/incidents/003-gpu-memory-spill.md): GPU memory spilled into system memory without an error, twice
-- [004](docs/incidents/004-padding-doubles-latency.md): almost half of the CPU work was padding
+- [004](docs/incidents/004-padding-slows-cpu-scoring.md): padding slowed down CPU scoring
 
 ## Reproduce
 
@@ -131,10 +145,23 @@ python scripts/bench_latency.py --model runs/student/model --out results/latency
 ```
 
 Leave out the last three options of the training command to train on labels only.
-The public baseline takes 17 minutes:
+The public baseline takes 17 minutes on the same GPU:
 
 ```bash
 python scripts/train_cross_encoder.py --name baseline_us_s42 --score-test
+```
+
+Score the teacher on the test split in the same way as the student, then build the
+tables. For several seeds, list their score files separated by commas:
+
+```bash
+python scripts/report_models.py --out results/test_models.json \
+    --model baseline=runs/baseline_us_s42/test_scores.parquet \
+    --model teacher=runs/teacher/test_scores.parquet \
+    --model student=runs/student/test_scores.parquet \
+    --compare student:teacher --compare student:baseline
+python scripts/analyse_errors.py --reference runs/teacher/test_scores.parquet \
+    --candidate runs/student/test_scores.parquet --out results/errors_student_vs_teacher.json
 ```
 
 ## Limits
