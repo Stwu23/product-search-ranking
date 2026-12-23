@@ -39,6 +39,7 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--max-pairs", type=int, default=128)
     parser.add_argument("--accumulate", type=int, default=1, help="batches per optimiser step; use with a smaller --max-pairs for long text")
+    parser.add_argument("--checkpointing", action="store_true", help="recompute activations to save GPU memory")
     parser.add_argument("--max-list", type=int, default=32)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--seed", type=int, default=0)
@@ -70,6 +71,8 @@ def main() -> None:
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     model = AutoModelForSequenceClassification.from_pretrained(args.model, num_labels=1).cuda()
+    if args.checkpointing:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     train_ids = encode(tokenizer, train["query"].tolist(), product_text(train, args.fields), args.max_length)
     dev_ids = encode(tokenizer, dev["query"].tolist(), product_text(dev, args.fields), args.max_length)
     groups = query_groups(train["query_id"].to_numpy())
