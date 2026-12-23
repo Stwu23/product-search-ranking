@@ -40,12 +40,15 @@ def export(model_dir: Path, onnx_path: Path) -> None:
     sample = tokenizer(["red mug"] * 2, ["Ceramic mug, red", "Blue plate"], padding=True, return_tensors="pt")
     names = list(sample.keys())
     axes = {n: {0: "batch", 1: "tokens"} for n in names} | {"logits": {0: "batch"}}
-    torch.onnx.export(Named(model, names), tuple(sample[n] for n in names), str(onnx_path), input_names=names,
+    # .eval() on the wrapper matters: export restores the wrapper's own mode
+    # afterwards, and a new module starts in training mode with dropout on.
+    torch.onnx.export(Named(model, names).eval(), tuple(sample[n] for n in names), str(onnx_path), input_names=names,
                       output_names=["logits"], dynamic_axes=axes, opset_version=17, dynamo=False)
 
     # A wrong export still returns plausible scores, so compare against PyTorch.
     queries = ["red mug", "running shoes", "usb c cable 6 ft"] * 2
     products = ["Red ceramic mug", "Mens trail running shoe", "Blue plate set of 4", "Mug tree", "", "USB-C cable, 6 feet, braided"]
+    assert not model.training
     enc = tokenizer(queries, products, padding=True, return_tensors="pt")
     with torch.inference_mode():
         expected = model(**enc).logits[:, 0].numpy()
