@@ -24,6 +24,20 @@ to 256 tokens with the same batch size used up the 8 GB card.
 - Long text uses smaller batches with gradient accumulation, so each optimiser
   step still sees about the same number of pairs.
 
+## It happened again, in scoring
+
+The cap covered training only. Scoring the training set with the larger model
+used batches of 256 long texts, spilled 3.3 GB and was still running after four
+hours, when it was stopped. It printed no progress, so nothing looked wrong.
+
+- Batches are now limited by total tokens instead of rows, which cut peak GPU
+  memory to 2 GB.
+- The scoring script has the same memory cap and prints its progress.
+- On 1,500 pairs the new scores match the earlier ones to within 0.00001.
+
+The first fix treated the script that failed, not every script that could fail
+the same way.
+
 ## Still open
 
 GPU clocks also stayed low during runs that did fit in memory. We have not found

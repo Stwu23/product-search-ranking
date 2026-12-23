@@ -1,5 +1,7 @@
 """Tokenise once, then score pairs in length-sorted batches."""
 
+import time
+
 import numpy as np
 import torch
 
@@ -25,19 +27,37 @@ def pad_batch(tokenizer, encoded: list[dict], rows, device: str = "cuda") -> dic
     return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
 
 
+def token_batches(lengths, max_tokens: int, max_rows: int = 256):
+    """Row indices, shortest first, so that rows x longest row stays within max_tokens."""
+    order = np.argsort(lengths, kind="stable")
+    start = 0
+    while start < len(order):
+        end = start + 1
+        while end < len(order) and end - start < max_rows and (end - start + 1) * lengths[order[end]] <= max_tokens:
+            end += 1
+        yield order[start:end]
+        start = end
+
+
 @torch.inference_mode()
-def predict(model, tokenizer, encoded: list[dict], batch_size: int = 256) -> np.ndarray:
+def predict(model, tokenizer, encoded: list[dict], max_tokens: int = 16_384) -> np.ndarray:
     """Scores in the original row order. Sorting by length only reduces padding.
+
+    Batches are limited by tokens, not rows: 256 long texts at once overflowed an
+    8 GB GPU into system memory.
 
     Runs in 32-bit on purpose. 16-bit outputs are so coarse that 17% of pairs tied
     with another product of the same query, against 0.8% in 32-bit.
     """
     model.eval()
     device = str(model.device)
-    order = np.argsort([len(e["input_ids"]) for e in encoded])
     scores = np.zeros(len(encoded), dtype=np.float32)
-    for start in range(0, len(encoded), batch_size):
-        rows = order[start : start + batch_size]
+    done, start, shown = 0, time.perf_counter(), 0
+    for rows in token_batches([len(e["input_ids"]) for e in encoded], max_tokens):
         logits = model(**pad_batch(tokenizer, encoded, rows, device)).logits
         scores[rows] = logits.squeeze(-1).float().cpu().numpy()
+        done += len(rows)
+        if done - shown >= 50_000:
+            shown = done
+            print(f"scored {done}/{len(encoded)}  {time.perf_counter() - start:.0f} s", flush=True)
     return scores

@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from esci_rank.ranking import distillation_loss, listwise_loss, make_batches, product_text, query_groups
+from esci_rank.scoring import token_batches
 
 
 def test_groups_cover_every_row_once():
@@ -57,3 +58,10 @@ def test_product_text_skips_missing_fields():
     df = pd.DataFrame({"product_title": ["Mug"], "product_brand": [""], "product_color": ["Red"], "product_bullet_point": [None]})
     assert product_text(df, "attributes") == ["Mug | Red"]
     assert product_text(df, "title") == ["Mug"]
+
+
+def test_scoring_batches_cover_every_row_within_the_token_limit():
+    lengths = np.random.default_rng(0).integers(5, 257, 3000).tolist()
+    batches = list(token_batches(lengths, max_tokens=4096, max_rows=64))
+    assert sorted(np.concatenate(batches)) == list(range(3000))
+    assert all(len(b) <= 64 and len(b) * max(lengths[i] for i in b) <= 4096 for b in batches)
