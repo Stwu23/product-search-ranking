@@ -177,7 +177,10 @@ python scripts/analyse_errors.py --reference runs/teacher/test_scores.parquet \
 - The install steps have not been tried on a clean machine.
 - These are offline results. They say nothing about clicks or sales.
 
-## Data and tools
+## License, data and tools
+
+The code is under the [MIT License](LICENSE). The dataset and the pretrained models
+have their own licenses.
 
 [ESCI Shopping Queries Dataset](https://github.com/amazon-science/esci-data)
 (Apache-2.0). The data is not included here.
