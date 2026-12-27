@@ -18,7 +18,7 @@ from esci_rank.folds import in_fold, parse_fold
 from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, ndcg_per_query
 from esci_rank.ranking import (distillation_loss, listwise_loss, make_batches, pointwise_loss, product_text,
                                query_groups)
-from esci_rank.scoring import encode, pad_batch, pick_device, predict
+from esci_rank.scoring import encode, forward_in_groups, pick_device, predict
 from esci_rank.typos import misspell_queries
 
 PROCESSED = Path("data/processed")
@@ -46,6 +46,7 @@ def main() -> None:
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--train-queries", type=int, default=0, help="use a random subset; for quick experiments")
+    parser.add_argument("--length-groups", type=int, default=1, help="model calls per batch, sorted by length; 4 is much faster on a CPU")
     parser.add_argument("--typo-rate", type=float, default=0.0, help="chance per epoch that a query is shown misspelled; targets stay those of the correct query")
     parser.add_argument("--leave-out-fold", metavar="K/N", help="do not train on fold K of N, so that this model can score it as unseen")
     args = parser.parse_args()
@@ -104,11 +105,10 @@ def main() -> None:
             if args.typo_rate:
                 shown = np.repeat(typo_rng.random(len(lists)) < args.typo_rate, sizes)
                 items = [(typo_ids if wrong_query else train_ids)[row] for row, wrong_query in zip(rows, shown)]
-                enc = pad_batch(tokenizer, items, range(len(items)), device)
             else:
-                enc = pad_batch(tokenizer, train_ids, rows, device)
+                items = [train_ids[row] for row in rows]
             with torch.autocast(device, dtype=torch.bfloat16):
-                scores = model(**enc).logits.squeeze(-1)
+                scores = forward_in_groups(model, tokenizer, items, args.length_groups, device)
             scores = scores.float()
             loss = torch.zeros((), device=device)
             if args.label_weight > 0:

@@ -36,6 +36,18 @@ def pad_batch(tokenizer, encoded: list[dict], rows, device: str) -> dict:
     return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
 
 
+def forward_in_groups(model, tokenizer, encoded: list[dict], groups: int, device: str) -> torch.Tensor:
+    """Scores for one training batch, in the given order, with gradients.
+
+    One long title makes every pair in its model call as long. Splitting the batch
+    into groups of similar length gives the same scores with less padding.
+    """
+    order = np.argsort([len(e["input_ids"]) for e in encoded], kind="stable")
+    parts = [model(**pad_batch(tokenizer, encoded, rows, device)).logits.squeeze(-1)
+             for rows in np.array_split(order, min(groups, len(order)))]
+    return torch.cat(parts)[torch.as_tensor(np.argsort(order), device=device)]
+
+
 def token_batches(lengths, max_tokens: int, max_rows: int = 256):
     """Row indices, shortest first, so that rows x longest row stays within max_tokens."""
     order = np.argsort(lengths, kind="stable")

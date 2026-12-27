@@ -12,9 +12,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+import torch
 from transformers import BertConfig, BertForSequenceClassification, BertTokenizerFast
 
 from esci_rank.folds import in_fold
+from esci_rank.scoring import encode, forward_in_groups
 
 REPO = Path(__file__).resolve().parents[1]
 WORDS = "red blue green ceramic mug plate shoe running trail cable charger lamp desk chair infuser bottle".split()
@@ -79,3 +81,19 @@ def test_scoring_with_typos_changes_scores_but_not_the_judged_pairs(folder):
     keys = ["query_id", "product_id", "esci_label"]
     assert clean[keys].equals(typos[keys])
     assert (clean["score"] != typos["score"]).mean() > 0.9
+
+
+def test_splitting_a_batch_by_length_changes_neither_scores_nor_gradients(folder):
+    tokenizer = BertTokenizerFast.from_pretrained(folder / "tiny")
+    model = BertForSequenceClassification.from_pretrained(folder / "tiny", num_labels=1).eval()  # no dropout
+    products = [" ".join(WORDS[:n]) for n in (9, 1, 16, 4, 2, 12, 7)]
+    encoded = encode(tokenizer, ["red mug"] * 7, products, 128)
+    seen = []
+    for groups in (1, 3, 50):
+        model.zero_grad()
+        scores = forward_in_groups(model, tokenizer, encoded, groups, "cpu")
+        (scores * torch.arange(7.0)).sum().backward()
+        seen.append((scores.detach(), model.bert.embeddings.word_embeddings.weight.grad.clone()))
+    for scores, gradient in seen[1:]:
+        assert torch.allclose(scores, seen[0][0], atol=1e-5)
+        assert torch.allclose(gradient, seen[0][1], atol=1e-4)
