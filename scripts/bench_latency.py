@@ -79,6 +79,19 @@ def score(sess, tokenizer, queries, products, max_length, batch=40) -> np.ndarra
     return out
 
 
+def make_requests(dev: pd.DataFrame, count: int, candidates: int) -> list[tuple[list[str], list[str]]]:
+    """Real lists hold about 20 judged products, so fill up with titles from other queries."""
+    rng = np.random.default_rng(0)
+    pool = dev["text"].to_numpy()
+    requests = []
+    lists = dev.groupby("query_id").agg(query=("query", "first"), texts=("text", list))
+    for query, rows in lists.sample(count, random_state=0).itertuples(index=False):
+        texts = rows[:candidates]
+        texts += rng.choice(pool, candidates - len(texts)).tolist()
+        requests.append(([query] * candidates, texts))
+    return requests
+
+
 def time_requests(sess, tokenizer, requests, max_length, batch) -> dict:
     for q, p in requests[: min(30, len(requests) // 5)]:  # warm up
         score(sess, tokenizer, q, p, max_length, batch)
@@ -114,15 +127,7 @@ def main() -> None:
     dev["text"] = product_text(dev, fields)
     tokenizer = AutoTokenizer.from_pretrained(args.model)
 
-    # Real lists hold about 20 judged products, so fill up to 40 with other titles.
-    rng = np.random.default_rng(0)
-    pool = dev["text"].to_numpy()
-    requests = []
-    lists = dev.groupby("query_id").agg(query=("query", "first"), texts=("text", list))
-    for query, rows in lists.sample(args.requests, random_state=0).itertuples(index=False):
-        texts = rows[: args.candidates]
-        texts += rng.choice(pool, args.candidates - len(texts)).tolist()
-        requests.append(([query] * args.candidates, texts))
+    requests = make_requests(dev, args.requests, args.candidates)
 
     keep = dev["query_id"].drop_duplicates().head(args.quality_queries)
     quality = dev[dev["query_id"].isin(keep)].reset_index(drop=True)
