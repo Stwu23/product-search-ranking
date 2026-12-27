@@ -83,32 +83,40 @@ and not as a tested hypothesis.
 Part of the gap comes from the input, not the model size: the teacher also reads
 brand, color and bullet points, while the students read titles only.
 
-## Training on misspelled queries did not help
+## Misspelled queries: fix the query, not the model
 
-An obvious fix for the second row above is to show the model misspelled queries in
-training. This was tested on the 2-layer model with labels only, 3 seeds. In each
-epoch, half of the queries had one wrong letter in one word, while the right answers
-stayed those of the correct query.
+One wrong letter costs the 2-layer model 0.0118 nDCG (95% CI 0.0101–0.0134). Two
+remedies were tried on it (labels only, 3 seeds). Changes on the 8,956 test queries:
 
-nDCG on the 8,956 test queries. Changes were computed before rounding:
+| Queries | Train on misspelled queries | Correct the spelling first |
+|---|---|---|
+| Real, with a word no training title contains (1,049) | -0.0003 (-0.0024 to 0.0019) | **+0.0066** (0.0035 to 0.0098) |
+| One wrong letter added to each | +0.0005 (-0.0002 to 0.0011) | **+0.0086** (0.0072 to 0.0099) |
+| All real queries | -0.0007 (-0.0013 to -0.0001) | **+0.0007** (0.0003 to 0.0012) |
 
-| Queries | Normal training | With misspellings | Change | 95% CI |
-|---|---|---|---|---|
-| Misspelled on purpose, one letter each | 0.8319 | 0.8323 | +0.0005 | -0.0002 to 0.0011 |
-| Unchanged | 0.8437 | 0.8430 | -0.0007 | -0.0013 to -0.0001 |
-| Unchanged, with a word no training title contains (1,049) | 0.8203 | 0.8200 | -0.0003 | -0.0024 to 0.0019 |
+**Correcting the spelling works.** It wins back 73% of the loss and needs no
+training. [`spelling.py`](src/esci_rank/spelling.py) compares each query word with
+the words in 1.2 million product titles, one letter apart. It weighs how common a
+word is, how well it fits the rest of the query, and how likely a typing mistake is.
+Context decides: "tea ifuser" becomes "tea infuser", while "acon trampoline" stays,
+because "icon" does not fit "trampoline". (Acon is a brand.)
 
-One wrong letter costs the normally trained model 0.0118 (0.0101–0.0134), and this
-training wins back almost none of it. The goals were set before training: a gain on
-misspelled queries with an interval above zero, and a loss of at most 0.002 on
-unchanged ones. The first was missed, the second met. The models are not used.
+- **Cost:** 0.06 ms at p50 and 4.2 ms at p99 per real query, 500 MB of memory, and
+  12 seconds to build. Measured in Python on a cloud CPU that was also busy with
+  other work, so not comparable with the latency table above.
+- **It makes mistakes.** It changed 344 real queries. In a random sample of 50 of
+  those changes, about a quarter were wrong, such as the brand "tonal" to "total".
+  Changed queries still gain 0.0186 on average (0.0072 to 0.0300).
+- **It misses harder cases:** two wrong letters ("copek" for Copic), and less common
+  words without any context, such as "ifuser" on its own.
 
-On the 2,000 held-out queries it had looked better: misspelled queries improved with
-every seed, by 0.0015 to 0.0028. Most of that did not carry over to the test set.
-The share of misspelled queries (15% or 50%) was also chosen there, with one seed.
+**Training on misspelled queries did not work.** In each epoch, half of the queries
+had one wrong letter, while the right answers stayed those of the correct query. On
+the 2,000 held-out queries every seed had improved, by 0.0015 to 0.0028; most of that
+did not carry over to the test set.
 
-This says nothing about the 6-layer or the distilled models, which were not tried.
-Correcting the spelling before ranking was not tried either.
+For both, the goals were set before looking at test results, and the settings were
+chosen on held-out queries. The 6-layer and the distilled models were not tried.
 
 ## Method
 
@@ -193,8 +201,8 @@ python scripts/analyse_errors.py --reference runs/teacher/test_scores.parquet \
     --candidate runs/student/test_scores.parquet --out results/my_errors.json
 ```
 
-Repeat the misspelling experiment, about 35 minutes per model on 4 CPU cores. Run it
-for seeds 0 to 2, each with `--typo-rate` 0 and 0.5:
+Repeat the misspelling experiments, about 35 minutes per model on 4 CPU cores. Run
+this for seeds 0 to 2, each with `--typo-rate` 0 and 0.5:
 
 ```bash
 python scripts/train_ranker.py --name typo50_s0 --model cross-encoder/ms-marco-MiniLM-L-2-v2 --epochs 2 --seed 0 \
@@ -203,9 +211,17 @@ python scripts/score_model.py --model runs/typo50_s0/model --split test --out ru
 python scripts/score_model.py --model runs/typo50_s0/model --split test --typos 0 --out runs/typo50_s0/test_typos.parquet
 ```
 
-Then compare the score files with `report_models.py` and `analyse_errors.py` as above.
-The results are in [`typo_robustness.json`](results/typo_robustness.json) and
-[`errors_typo50_vs_plain.json`](results/errors_typo50_vs_plain.json).
+Compare the score files with `report_models.py` and `analyse_errors.py` as above.
+Then measure spelling correction with the models trained without mistakes:
+
+```bash
+python scripts/evaluate_spelling.py --runs runs/plain_s0 runs/plain_s1 runs/plain_s2 --split test --out results/my_spelling.json
+```
+
+Results: [`typo_robustness.json`](results/typo_robustness.json),
+[`errors_typo50_vs_plain.json`](results/errors_typo50_vs_plain.json),
+[`spelling_dev.json`](results/spelling_dev.json) and
+[`spelling_test.json`](results/spelling_test.json).
 
 ## Limits
 
@@ -219,7 +235,7 @@ The results are in [`typo_robustness.json`](results/typo_robustness.json) and
   nothing about behaviour under load.
 - The install steps were tried on clean Linux machines with the CPU build only, not
   with the GPU build or on Windows.
-- The misspellings are made up: one letter in one word. Real ones vary more.
+- The added misspellings are made up: one letter in one word. Real ones vary more.
 - These are offline results. They say nothing about clicks or sales.
 
 ## License, data and tools

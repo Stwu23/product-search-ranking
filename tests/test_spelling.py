@@ -30,7 +30,7 @@ def test_context_decides_between_two_corrections():
     assert speller.correct("callway table") == "hallway table"
 
 
-def test_a_rare_brand_is_kept_next_to_its_product():
+def test_a_brand_is_kept_when_the_correction_does_not_fit_the_context():
     assert speller.correct("acon trampoline") == "acon trampoline"
 
 

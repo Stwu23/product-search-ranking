@@ -2,8 +2,8 @@
 
 A noisy-channel model. For each query word it weighs two things: how likely each
 known word is next to the other words of the query, and how likely a typing mistake
-is. Context matters: "acon" is rare, but beside "trampoline" it is a brand and must
-not become "icon".
+is. Context matters: "acon trampoline" must not become "icon trampoline", although no
+title contains the brand Acon and many contain "icon".
 """
 
 import math
