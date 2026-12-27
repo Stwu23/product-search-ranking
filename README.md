@@ -223,6 +223,15 @@ Results: [`typo_robustness.json`](results/typo_robustness.json),
 [`spelling_dev.json`](results/spelling_dev.json) and
 [`spelling_test.json`](results/spelling_test.json).
 
+Rebuild the demo page in `docs/`, which runs the 2-layer model in the browser:
+
+```bash
+python scripts/build_demo.py --model runs/plain_s0/model
+python -m http.server --directory docs
+```
+
+Then open http://localhost:8000. The page uses seed 0 of the model trained on labels only.
+
 ## Limits
 
 - The teacher scored queries it was trained on (nDCG 0.907 there, 0.878 on held-out

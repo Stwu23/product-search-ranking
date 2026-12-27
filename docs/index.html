@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product search ranking, live in your browser</title>
+<meta name="description" content="Type a product search and watch a 15 MB language model reorder the results inside your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b5d4e'/%3E%3Cpath d='M4 4h8M4 8h5M4 12h3' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { --paper:#f6f7f4; --card:#fff; --ink:#17211d; --soft:#58645e; --line:#dce1db; --brand:#0b5d4e; --tint:#e3efe9;
+          --e:#0b5d4e; --s:#7a5200; --c:#51507e; --i:#8d2f2a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#121715; --card:#1a211e; --ink:#e8ece9; --soft:#a0aca6; --line:#2d3733; --brand:#6cc9b2; --tint:#1d3029;
+            --e:#6cc9b2; --s:#e0b354; --c:#b0aeea; --i:#f09a92; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font-size:clamp(1.6rem, 4vw, 2.3rem); line-height:1.15; letter-spacing:-.02em; margin:0 0 10px; text-wrap:balance; }
+  .lead { color:var(--soft); max-width:62ch; margin:0 0 24px; }
+  a { color:var(--brand); }
+  form { display:flex; gap:8px; }
+  input { flex:1; min-width:0; font:inherit; font-size:1.1rem; padding:12px 14px; color:inherit; background:var(--card); border:1px solid var(--soft); border-radius:8px; }
+  button { font:inherit; cursor:pointer; color:inherit; }
+  form button { padding:0 22px; border:0; border-radius:8px; background:var(--brand); color:var(--paper); font-weight:600; }
+  :focus-visible { outline:3px solid var(--brand); outline-offset:2px; }
+  #examples { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
+  #examples button { padding:5px 12px; border:1px solid var(--line); border-radius:99px; background:var(--card); font-size:.9rem; }
+  #examples button[aria-pressed=true] { background:var(--tint); border-color:var(--brand); }
+  #status { min-height:1.5em; margin:22px 0 6px; color:var(--soft); font-variant-numeric:tabular-nums; }
+  #spelling { margin:0 0 6px; } #spelling button { border:0; padding:0; background:none; color:var(--brand); text-decoration:underline; }
+  .columns { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:12px; }
+  section h2 { font-size:1.05rem; margin:0; } section header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:8px; }
+  .score { font-variant-numeric:tabular-nums; color:var(--soft); white-space:nowrap; } .score b { color:var(--ink); font-size:1.15rem; }
+  ol { list-style:none; margin:0; padding:0; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  ol li { display:grid; grid-template-columns:1.6em 1fr auto; gap:10px; padding:10px 14px; border-top:1px solid var(--line); font-size:.93rem; line-height:1.4; }
+  ol li:first-child { border-top:0; } .place { color:var(--soft); font-variant-numeric:tabular-nums; text-align:right; }
+  .title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+  .side { text-align:right; font-size:.8rem; white-space:nowrap; } .side span { display:block; }
+  .E { color:var(--e); } .S { color:var(--s); } .C { color:var(--c); } .I { color:var(--i); } .label { font-weight:600; } .move { color:var(--soft); }
+  .wait { padding:28px 16px; color:var(--soft); display:block; }
+  .notes { display:grid; grid-template-columns:1fr 1fr; gap:8px 32px; margin-top:44px; padding-top:24px; border-top:1px solid var(--line); font-size:.95rem; }
+  .notes h2 { font-size:1rem; margin:0 0 4px; } .notes p { margin:0 0 14px; color:var(--soft); }
+  @media (max-width:720px) { main { padding-top:24px; } .columns, .notes { grid-template-columns:minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Keyword search versus a small language model</h1>
+  <p class="lead">Search 11,350 real products. The left list only matches words. The right list is reordered by a
+    2-layer model that runs inside your browser, so nothing you type leaves this page.</p>
+
+  <form id="form" role="search">
+    <input id="query" type="search" list="known" aria-label="Product search" autocomplete="off" maxlength="120" enterkeyhint="search">
+    <button>Search</button>
+  </form>
+  <datalist id="known"></datalist>
+  <ul id="examples" aria-label="Example searches"></ul>
+
+  <p id="status" role="status">Loading products…</p>
+  <p id="spelling" hidden></p>
+  <div class="columns">
+    <section aria-labelledby="left-name"><header><h2 id="left-name">Keyword match</h2><span class="score" id="left-score"></span></header><ol id="left"></ol></section>
+    <section aria-labelledby="right-name"><header><h2 id="right-name">2-layer model</h2><span class="score" id="right-score"></span></header><ol id="right"></ol></section>
+  </div>
+
+  <div class="notes">
+    <div><h2>What the labels mean</h2><p>For 500 searches from the dataset, people judged each product:
+      <span class="E label">Exact</span> match, <span class="S label">Substitute</span>, <span class="C label">Complement</span>
+      (goes with it) or <span class="I label">Irrelevant</span>. Those searches rank only the judged products. The model never
+      saw these searches in training. Your own searches have no labels.</p></div>
+    <div><h2>What the score means</h2><p>nDCG is 1.00 when the best products come first. Random order already reaches about 0.75
+      in this dataset, so small differences matter. One search proves little, and the model loses some: try
+      “headphones not wireless”. Over all 8,956 test searches it scores 0.844, against 0.822 for keyword match (BM25).</p></div>
+    <div><h2>Spelling</h2><p>Misspelled words are corrected before ranking, when a similar word is far more common and fits the
+      rest of the search. This page knows fewer word combinations than the full version, so it corrects less.</p></div>
+    <div><h2>More</h2><p>Larger models, speed measurements, failures and code are in the
+      <a href="https://github.com/Stwu23/product-search-ranking">repository</a>. Products and labels come from Amazon's
+      <a href="https://github.com/amazon-science/esci-data">ESCI dataset</a> (Apache-2.0). This page is not affiliated with Amazon.</p></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js" integrity="sha384-tNxIwEqSlcdvKtUte98AsccPbDKM958LBXB/+3BLS42TTihXHKTWgdqPqXI/lot8" crossorigin="anonymous" defer></script>
+<script type="module" src="demo/page.js"></script>
+</body>
+</html>
