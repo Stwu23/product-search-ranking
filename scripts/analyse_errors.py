@@ -9,12 +9,12 @@ reading examples, not as exact categories.
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 import pandas as pd
 
 from esci_rank.metrics import PAPER_GAINS, bootstrap_mean_ci, paired_ndcg
+from esci_rank.spelling import has_unknown_word, title_words
 
 WITHOUT = r"\bwithout\b|\bw/o\b"
 
@@ -27,11 +27,6 @@ def names_its_brand(query: str, brands: pd.Series) -> bool:
     """
     share = brands[brands != ""].value_counts() / len(brands)
     return any(f" {brand} " in f" {query} " for brand in share[share >= 0.2].index)
-
-
-def has_unknown_word(query: str, known: set[str]) -> bool:
-    """A word of four or more letters that is in no training title: mostly typos and rare names."""
-    return any(word not in known for word in re.findall(r"[a-z]{4,}", query))
 
 
 def query_types(split: pd.DataFrame, known: set[str]) -> pd.DataFrame:
@@ -64,8 +59,7 @@ def main() -> None:
 
     split = pd.read_parquet(f"data/processed/{args.split}.parquet")
     titles = pd.read_parquet("data/processed/train.parquet", columns=["product_title"])["product_title"].drop_duplicates()
-    known = set(re.findall(r"[a-z]{4,}", " ".join(titles.dropna()).lower()))
-    types = query_types(split, known)
+    types = query_types(split, title_words(titles.dropna()))
     ref_files, cand_files = ([pd.read_parquet(f) for f in names.split(",")] for names in (args.reference, args.candidate))
     pairs = [paired_ndcg(r, c, PAPER_GAINS) for r, c in zip(ref_files, cand_files, strict=True)]
     ref, cand = (sum(side) / len(pairs) for side in zip(*pairs))

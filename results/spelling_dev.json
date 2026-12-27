@@ -1,0 +1,201 @@
+{
+  "runs": [
+    "runs/l2_plain_s0",
+    "runs/l2_plain_s1",
+    "runs/l2_plain_s2"
+  ],
+  "split": "dev",
+  "queries": 2000,
+  "build_seconds": 11.6,
+  "settings": [
+    {
+      "typo_rate": 0.01,
+      "real": {
+        "ndcg_as_typed": 0.8406,
+        "ndcg_corrected": 0.8412,
+        "change": {
+          "mean": 0.0006,
+          "ci95": [
+            0.0001,
+            0.0012
+          ]
+        },
+        "queries_changed": 47,
+        "change_in_changed_queries": {
+          "mean": 0.0251,
+          "ci95": [
+            0.0042,
+            0.0489
+          ]
+        },
+        "correction_ms": {
+          "p50": 0.07,
+          "p99": 3.43
+        },
+        "with_unknown_word": {
+          "queries": 255,
+          "ndcg_as_typed": 0.8187,
+          "ndcg_corrected": 0.8242,
+          "change": {
+            "mean": 0.0056,
+            "ci95": [
+              0.0016,
+              0.0101
+            ]
+          }
+        }
+      },
+      "misspelled": {
+        "ndcg_as_typed": 0.8257,
+        "ndcg_corrected": 0.8327,
+        "change": {
+          "mean": 0.0069,
+          "ci95": [
+            0.0047,
+            0.0092
+          ]
+        },
+        "queries_changed": 1085,
+        "change_in_changed_queries": {
+          "mean": 0.0128,
+          "ci95": [
+            0.0085,
+            0.017
+          ]
+        },
+        "correction_ms": {
+          "p50": 0.26,
+          "p99": 7.47
+        },
+        "queries_misspelled": 1976,
+        "restored_exactly": 0.526
+      }
+    },
+    {
+      "typo_rate": 0.05,
+      "real": {
+        "ndcg_as_typed": 0.8406,
+        "ndcg_corrected": 0.8414,
+        "change": {
+          "mean": 0.0008,
+          "ci95": [
+            0.0001,
+            0.0015
+          ]
+        },
+        "queries_changed": 63,
+        "change_in_changed_queries": {
+          "mean": 0.0241,
+          "ci95": [
+            0.0047,
+            0.0447
+          ]
+        },
+        "correction_ms": {
+          "p50": 0.07,
+          "p99": 3.37
+        },
+        "with_unknown_word": {
+          "queries": 255,
+          "ndcg_as_typed": 0.8187,
+          "ndcg_corrected": 0.8261,
+          "change": {
+            "mean": 0.0075,
+            "ci95": [
+              0.0029,
+              0.0123
+            ]
+          }
+        }
+      },
+      "misspelled": {
+        "ndcg_as_typed": 0.8257,
+        "ndcg_corrected": 0.835,
+        "change": {
+          "mean": 0.0092,
+          "ci95": [
+            0.0067,
+            0.0117
+          ]
+        },
+        "queries_changed": 1275,
+        "change_in_changed_queries": {
+          "mean": 0.0144,
+          "ci95": [
+            0.0106,
+            0.0185
+          ]
+        },
+        "correction_ms": {
+          "p50": 0.27,
+          "p99": 7.49
+        },
+        "queries_misspelled": 1976,
+        "restored_exactly": 0.615
+      }
+    },
+    {
+      "typo_rate": 0.2,
+      "real": {
+        "ndcg_as_typed": 0.8406,
+        "ndcg_corrected": 0.8413,
+        "change": {
+          "mean": 0.0007,
+          "ci95": [
+            -0.0001,
+            0.0014
+          ]
+        },
+        "queries_changed": 84,
+        "change_in_changed_queries": {
+          "mean": 0.0155,
+          "ci95": [
+            -0.0007,
+            0.0332
+          ]
+        },
+        "correction_ms": {
+          "p50": 0.07,
+          "p99": 3.48
+        },
+        "with_unknown_word": {
+          "queries": 255,
+          "ndcg_as_typed": 0.8187,
+          "ndcg_corrected": 0.8262,
+          "change": {
+            "mean": 0.0075,
+            "ci95": [
+              0.0026,
+              0.0127
+            ]
+          }
+        }
+      },
+      "misspelled": {
+        "ndcg_as_typed": 0.8257,
+        "ndcg_corrected": 0.8365,
+        "change": {
+          "mean": 0.0108,
+          "ci95": [
+            0.0079,
+            0.0137
+          ]
+        },
+        "queries_changed": 1435,
+        "change_in_changed_queries": {
+          "mean": 0.0151,
+          "ci95": [
+            0.0111,
+            0.019
+          ]
+        },
+        "correction_ms": {
+          "p50": 0.28,
+          "p99": 7.53
+        },
+        "queries_misspelled": 1976,
+        "restored_exactly": 0.681
+      }
+    }
+  ]
+}
