@@ -1,5 +1,8 @@
 """Break nDCG down by query type and list the worst regressions.
 
+Several seeds of one ranker are given as files separated by commas. nDCG is
+averaged over them; the examples come from the first seed.
+
 Query types overlap and come from simple rules, so treat them as pointers for
 reading examples, not as exact categories.
 """
@@ -53,8 +56,8 @@ def query_types(split: pd.DataFrame, known: set[str]) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", choices=["dev", "test"], default="test")
-    parser.add_argument("--reference", type=Path, required=True)
-    parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--reference", required=True, help="scores.parquet[,scores.parquet...]")
+    parser.add_argument("--candidate", required=True, help="as many files as --reference")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--examples", type=int, default=100)
     args = parser.parse_args()
@@ -63,8 +66,10 @@ def main() -> None:
     titles = pd.read_parquet("data/processed/train.parquet", columns=["product_title"])["product_title"].drop_duplicates()
     known = set(re.findall(r"[a-z]{4,}", " ".join(titles.dropna()).lower()))
     types = query_types(split, known)
-    ref_scores, cand_scores = pd.read_parquet(args.reference), pd.read_parquet(args.candidate)
-    ref, cand = paired_ndcg(ref_scores, cand_scores, PAPER_GAINS)
+    ref_files, cand_files = ([pd.read_parquet(f) for f in names.split(",")] for names in (args.reference, args.candidate))
+    pairs = [paired_ndcg(r, c, PAPER_GAINS) for r, c in zip(ref_files, cand_files, strict=True)]
+    ref, cand = (sum(side) / len(pairs) for side in zip(*pairs))
+    ref_scores, cand_scores = ref_files[0], cand_files[0]
     if set(ref.index) != set(types.index):
         raise SystemExit("the score files do not cover this split")
     types["reference"], types["candidate"] = ref, cand
@@ -77,7 +82,7 @@ def main() -> None:
         table[name] = {"queries": len(part), "reference": round(part["reference"].mean(), 4),
                        "candidate": round(part["candidate"].mean(), 4), "change": round(mean, 4),
                        "ci95": [round(low, 4), round(high, 4)]}
-    args.out.write_text(json.dumps({"reference": args.reference.as_posix(), "candidate": args.candidate.as_posix(),
+    args.out.write_text(json.dumps({"reference": args.reference, "candidate": args.candidate,
                                     "split": args.split, "by_query_type": table}, indent=2) + "\n", encoding="utf-8")
     print(pd.DataFrame(table).T.to_string())
 
