@@ -17,3 +17,11 @@ def input_settings(model: str, split: str | None) -> tuple[str, int]:
         raise SystemExit("train_cross_encoder.py holds out other queries, so this model has "
                          "trained on most of the shared dev set. Score it on test only.")
     return args.get("fields", "title"), args["max_length"]
+
+
+def check_fold(model: str, fold: str) -> None:
+    """Refuse to score a fold the model was trained on. The scores would look fine but be too confident."""
+    report = Path(model).parent / "report.json"
+    left_out = json.loads(report.read_text(encoding="utf-8"))["args"].get("leave_out_fold") if report.exists() else None
+    if left_out != fold:
+        raise SystemExit(f"this model left out fold {left_out}, not {fold}")

@@ -6,6 +6,15 @@ import numpy as np
 import torch
 
 
+def pick_device() -> str:
+    """The GPU if there is one. Its memory is capped, because Windows otherwise spills
+    into system memory without an error and runs several times slower."""
+    if not torch.cuda.is_available():
+        return "cpu"
+    torch.cuda.set_per_process_memory_fraction(0.75)
+    return "cuda"
+
+
 def encode(tokenizer, queries: list[str], products: list[str], max_length: int, chunk: int = 20_000) -> list[dict]:
     """Token ids for every pair. Only the product side is truncated, never the query.
 
@@ -21,7 +30,7 @@ def encode(tokenizer, queries: list[str], products: list[str], max_length: int, 
     return encoded
 
 
-def pad_batch(tokenizer, encoded: list[dict], rows, device: str = "cuda") -> dict:
+def pad_batch(tokenizer, encoded: list[dict], rows, device: str) -> dict:
     items = [{k: v.tolist() for k, v in encoded[i].items()} for i in rows]
     batch = tokenizer.pad(items, padding=True, pad_to_multiple_of=8, return_tensors="pt")
     return {k: v.to(device, non_blocking=True) for k, v in batch.items()}
