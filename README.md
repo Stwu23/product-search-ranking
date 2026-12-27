@@ -4,6 +4,10 @@ Large rerankers order products well but are slow. This project measures how much
 that quality a small model keeps when it learns from a large one, how fast each
 model answers on a CPU, and which queries get worse.
 
+**[Try it in your browser](https://stwu23.github.io/product-search-ranking/):** type a
+search and compare keyword match with the 2-layer model. The model runs on your own
+device; there is no server.
+
 ## Results
 
 Amazon ESCI, task 1, English test set: 8,956 queries and 181,701 judged pairs.
