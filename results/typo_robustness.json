@@ -1,0 +1,88 @@
+{
+  "split": "task 1, us, test",
+  "queries": 8956,
+  "models": {
+    "plain": {
+      "ndcg": 0.8437,
+      "ci95": [
+        0.8407,
+        0.8467
+      ],
+      "ndcg_by_seed": [
+        0.8439,
+        0.8435,
+        0.8437
+      ],
+      "ndcg_official_script_gains": 0.8244
+    },
+    "plain_misspelled": {
+      "ndcg": 0.8319,
+      "ci95": [
+        0.8288,
+        0.8349
+      ],
+      "ndcg_by_seed": [
+        0.8327,
+        0.8316,
+        0.8314
+      ],
+      "ndcg_official_script_gains": 0.811
+    },
+    "typo50": {
+      "ndcg": 0.843,
+      "ci95": [
+        0.84,
+        0.8461
+      ],
+      "ndcg_by_seed": [
+        0.843,
+        0.843,
+        0.8431
+      ],
+      "ndcg_official_script_gains": 0.8237
+    },
+    "typo50_misspelled": {
+      "ndcg": 0.8323,
+      "ci95": [
+        0.8292,
+        0.8353
+      ],
+      "ndcg_by_seed": [
+        0.8324,
+        0.832,
+        0.8327
+      ],
+      "ndcg_official_script_gains": 0.8116
+    }
+  },
+  "comparisons": {
+    "typo50 minus plain": {
+      "difference": -0.0007,
+      "ci95": [
+        -0.0013,
+        -0.0001
+      ]
+    },
+    "typo50_misspelled minus plain_misspelled": {
+      "difference": 0.0005,
+      "ci95": [
+        -0.0002,
+        0.0011
+      ]
+    },
+    "plain_misspelled minus plain": {
+      "difference": -0.0118,
+      "ci95": [
+        -0.0134,
+        -0.0101
+      ]
+    },
+    "typo50_misspelled minus typo50": {
+      "difference": -0.0107,
+      "ci95": [
+        -0.0123,
+        -0.0091
+      ]
+    }
+  }
+}

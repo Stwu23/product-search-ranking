@@ -83,6 +83,33 @@ and not as a tested hypothesis.
 Part of the gap comes from the input, not the model size: the teacher also reads
 brand, color and bullet points, while the students read titles only.
 
+## Training on misspelled queries did not help
+
+An obvious fix for the second row above is to show the model misspelled queries in
+training. This was tested on the 2-layer model with labels only, 3 seeds. In each
+epoch, half of the queries had one wrong letter in one word, while the right answers
+stayed those of the correct query.
+
+nDCG on the 8,956 test queries. Changes were computed before rounding:
+
+| Queries | Normal training | With misspellings | Change | 95% CI |
+|---|---|---|---|---|
+| Misspelled on purpose, one letter each | 0.8319 | 0.8323 | +0.0005 | -0.0002 to 0.0011 |
+| Unchanged | 0.8437 | 0.8430 | -0.0007 | -0.0013 to -0.0001 |
+| Unchanged, with a word no training title contains (1,049) | 0.8203 | 0.8200 | -0.0003 | -0.0024 to 0.0019 |
+
+One wrong letter costs the normally trained model 0.0118 (0.0101–0.0134), and this
+training wins back almost none of it. The goals were set before training: a gain on
+misspelled queries with an interval above zero, and a loss of at most 0.002 on
+unchanged ones. The first was missed, the second met. The models are not used.
+
+On the 2,000 held-out queries it had looked better: misspelled queries improved with
+every seed, by 0.0015 to 0.0028. Most of that did not carry over to the test set.
+The share of misspelled queries (15% or 50%) was also chosen there, with one seed.
+
+This says nothing about the 6-layer or the distilled models, which were not tried.
+Correcting the spelling before ranking was not tried either.
+
 ## Method
 
 - **Teacher:** `gte-reranker-modernbert-base`, fine-tuned for one epoch on title,
@@ -114,7 +141,8 @@ brand, color and bullet points, while the students read titles only.
 
 ## Reproduce
 
-Python 3.12. Training needs an NVIDIA GPU with 8 GB; the simple baselines do not.
+Python 3.12. The teacher and the public baseline need an NVIDIA GPU with 8 GB. The
+simple baselines and the 2-layer student without a teacher also run on a CPU.
 
 ```bash
 # CUDA 12.6 build of PyTorch. For CPU only, first remove "+cu126" from requirements.txt.
@@ -165,16 +193,33 @@ python scripts/analyse_errors.py --reference runs/teacher/test_scores.parquet \
     --candidate runs/student/test_scores.parquet --out results/my_errors.json
 ```
 
+Repeat the misspelling experiment, about 35 minutes per model on 4 CPU cores. Run it
+for seeds 0 to 2, each with `--typo-rate` 0 and 0.5:
+
+```bash
+python scripts/train_ranker.py --name typo50_s0 --model cross-encoder/ms-marco-MiniLM-L-2-v2 --epochs 2 --seed 0 \
+    --typo-rate 0.5 --length-groups 4
+python scripts/score_model.py --model runs/typo50_s0/model --split test --out runs/typo50_s0/test_scores.parquet
+python scripts/score_model.py --model runs/typo50_s0/model --split test --typos 0 --out runs/typo50_s0/test_typos.parquet
+```
+
+Then compare the score files with `report_models.py` and `analyse_errors.py` as above.
+The results are in [`typo_robustness.json`](results/typo_robustness.json) and
+[`errors_typo50_vs_plain.json`](results/errors_typo50_vs_plain.json).
+
 ## Limits
 
 - The teacher scored queries it was trained on (nDCG 0.907 there, 0.878 on held-out
   queries), so its targets are more confident than they should be. Scoring each
-  part of the training set with a teacher that has not seen it may help.
+  part of the training set with a teacher that has not seen it may help. The scripts
+  support this (`--leave-out-fold` and `--fold`), but no such teacher has been trained.
 - The teacher and the public baseline were each trained with one seed.
 - 21% of test products also appear in training, with different queries.
 - Latency comes from one laptop (Core i7-13650HX) and one request at a time. It says
   nothing about behaviour under load.
-- The install steps have not been tried on a clean machine.
+- The install steps were tried on clean Linux machines with the CPU build only, not
+  with the GPU build or on Windows.
+- The misspellings are made up: one letter in one word. Real ones vary more.
 - These are offline results. They say nothing about clicks or sales.
 
 ## License, data and tools

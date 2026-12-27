@@ -849,6 +849,80 @@
         "typo_rate": 0.5,
         "leave_out_fold": null
       }
+    },
+    {
+      "run": "l2_plain_s2",
+      "commit": "e4d4d6d",
+      "device": "cpu",
+      "parameters": 15615745,
+      "train_seconds": 2029,
+      "dev_ndcg": 0.8411,
+      "dev_ci95": [
+        0.8344,
+        0.8479
+      ],
+      "dev_ndcg_misspelled": 0.8257,
+      "dev_ci95_misspelled": [
+        0.8188,
+        0.8325
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 2,
+        "train_queries": 0,
+        "length_groups": 4,
+        "typo_rate": 0.0,
+        "leave_out_fold": null
+      }
+    },
+    {
+      "run": "l2_typo50_s2",
+      "commit": "e4d4d6d",
+      "device": "cpu",
+      "parameters": 15615745,
+      "train_seconds": 1962,
+      "dev_ndcg": 0.8403,
+      "dev_ci95": [
+        0.8334,
+        0.8469
+      ],
+      "dev_ndcg_misspelled": 0.8275,
+      "dev_ci95_misspelled": [
+        0.8207,
+        0.8343
+      ],
+      "args": {
+        "model": "cross-encoder/ms-marco-MiniLM-L-2-v2",
+        "fields": "title",
+        "loss": "listwise",
+        "teacher_scores": null,
+        "label_weight": 1.0,
+        "temperature": 1.0,
+        "epochs": 2,
+        "lr": 3e-05,
+        "max_pairs": 128,
+        "accumulate": 1,
+        "checkpointing": false,
+        "max_list": 32,
+        "max_length": 128,
+        "seed": 2,
+        "train_queries": 0,
+        "length_groups": 4,
+        "typo_rate": 0.5,
+        "leave_out_fold": null
+      }
     }
   ]
 }
