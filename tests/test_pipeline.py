@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,7 @@ from transformers import BertConfig, BertForSequenceClassification, BertTokenize
 
 from esci_rank.folds import in_fold
 from esci_rank.scoring import encode, forward_in_groups
+from esci_rank.serving import score, session
 
 REPO = Path(__file__).resolve().parents[1]
 WORDS = "red blue green ceramic mug plate shoe running trail cable charger lamp desk chair infuser bottle".split()
@@ -97,3 +99,24 @@ def test_splitting_a_batch_by_length_changes_neither_scores_nor_gradients(folder
     for scores, gradient in seen[1:]:
         assert torch.allclose(scores, seen[0][0], atol=1e-5)
         assert torch.allclose(gradient, seen[0][1], atol=1e-4)
+
+
+def test_latency_scripts_and_batches_side_by_side(folder):
+    for name in ("fast", "better"):
+        run(folder, "train_ranker.py", "--name", name, "--model", "tiny")
+    run(folder, "bench_latency.py", "--model", "runs/fast/model", "--requests", "10", "--repeats", "1", "--quality-queries", "20", "--out", "latency.json")
+    rows = json.loads((folder / "latency.json").read_text())["variants"]
+    assert [(r["weights"], r["batch"], r["calls"]) for r in rows[:3]] == [("fp32", 40, "one by one"), ("fp32", 10, "one by one"), ("fp32", 4, "side by side")]
+    # 32-bit scores do not depend on how the pairs are split into batches.
+    assert rows[2]["minus_first_variant"] == 0
+    run(folder, "bench_cascade.py", "--first", "runs/fast/model", "--second", "runs/better/model", "--k", "5", "--requests", "10", "--repeats", "1",
+        "--out", "cascade.json")
+    assert set(json.loads((folder / "cascade.json").read_text())["latency_ms_median_of_repeats"]) == {"first alone", "second alone", "top 5"}
+
+    sess, tokenizer = session(folder / "runs/fast/onnx/model.onnx", 1), BertTokenizerFast.from_pretrained(folder / "runs/fast/model")
+    products = [" ".join(WORDS[: n % 16]) for n in range(41)]
+    with ThreadPoolExecutor(4) as pool:
+        together = score(sess, tokenizer, ["red mug"] * 41, products, 128, 4, pool)
+    alone = [score(sess, tokenizer, ["red mug"], [product], 128)[0] for product in products]
+    assert len(set(together.round(6))) > 10
+    assert together == pytest.approx(np.array(alone), abs=1e-5)

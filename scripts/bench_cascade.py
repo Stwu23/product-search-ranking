@@ -1,7 +1,9 @@
 """Time each model alone and the two-step ranker on the same requests and machine.
 
 The two steps: the first model scores all candidates, the second only the first
-one's top k. INT8 weights, batches of 10 sorted by length, one request at a time.
+one's top k. INT8 weights, one request at a time. Small batches run side by side
+with one thread each. Sessions with several threads would slow each other down:
+the idle threads of one keep spinning and take CPU time from the other.
 """
 
 import argparse
@@ -9,18 +11,20 @@ import json
 import os
 import platform
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from bench_latency import export, make_requests, score, session
+from bench_latency import export, make_requests
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from transformers import AutoTokenizer
 
 from esci_rank.runs import input_settings
+from esci_rank.serving import score, session
 
 
-def load(model: Path, threads: int):
+def load(model: Path, batch: int, pool: ThreadPoolExecutor):
     folder = model.parent / "onnx"
     folder.mkdir(exist_ok=True)
     if not (folder / "model.int8.onnx").exists():
@@ -29,8 +33,8 @@ def load(model: Path, threads: int):
     fields, max_length = input_settings(str(model), None)
     if fields != "title":
         raise SystemExit("both models must read titles only")
-    sess, tokenizer = session(folder / "model.int8.onnx", threads), AutoTokenizer.from_pretrained(model)
-    return lambda queries, texts: score(sess, tokenizer, queries, texts, max_length, batch=10)
+    sess, tokenizer = session(folder / "model.int8.onnx", 1), AutoTokenizer.from_pretrained(model)
+    return lambda queries, texts: score(sess, tokenizer, queries, texts, max_length, batch, pool)
 
 
 def main() -> None:
@@ -42,13 +46,15 @@ def main() -> None:
     parser.add_argument("--requests", type=int, default=500)
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--batch", type=int, default=4)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
     dev = pd.read_parquet("data/processed/dev.parquet").rename(columns={"product_title": "text"})
     requests = make_requests(dev, args.requests, args.candidates)
-    first, second = load(args.first, args.threads), load(args.second, args.threads)
+    pool = ThreadPoolExecutor(args.threads)
+    first, second = (load(model, args.batch, pool) for model in (args.first, args.second))
 
     def two_steps(k):
         def run(queries, texts):
@@ -69,7 +75,7 @@ def main() -> None:
                 ranker(queries, texts)
                 times[name][repeat].append((time.perf_counter() - start) * 1000)
 
-    report = {"first": args.first.as_posix(), "second": args.second.as_posix(), "weights": "int8", "batch": 10, "candidates": args.candidates,
+    report = {"first": args.first.as_posix(), "second": args.second.as_posix(), "weights": "int8", "batch": args.batch, "calls": "side by side", "candidates": args.candidates,
               "requests": len(requests), "repeats": args.repeats, "threads": args.threads, "cpu": platform.processor() or platform.machine(),
               "latency_ms_median_of_repeats": {name: {f"p{q}": round(float(np.median([np.percentile(r, q) for r in runs])), 1) for q in (50, 95, 99)}
                                                for name, runs in times.items()}}
