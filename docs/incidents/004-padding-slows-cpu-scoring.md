@@ -35,6 +35,11 @@ model calls.
 INT8 scores depend slightly on which pairs share a batch, so nDCG is measured
 again for each batch size.
 
+## Later
+
+In v0.5 each thread takes batches of its own, so extra model calls cost less and
+batches of 4 became the best choice. See "Faster without a smaller model" in the README.
+
 ## Not done
 
 Cutting titles at 64 tokens lowered p99 a little further in the same test. That

@@ -1,0 +1,39 @@
+{
+  "first": "runs/l2_plain_s0/model",
+  "second": "runs/l6_plain_s0/model",
+  "weights": "int8",
+  "batch": 2,
+  "calls": "side by side",
+  "candidates": 40,
+  "requests": 300,
+  "repeats": 3,
+  "threads": 4,
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores",
+  "latency_ms_median_of_repeats": {
+    "first alone": {
+      "p50": 12.8,
+      "p95": 16.4,
+      "p99": 18.3
+    },
+    "second alone": {
+      "p50": 27.5,
+      "p95": 34.9,
+      "p99": 38.2
+    },
+    "top 10": {
+      "p50": 21.5,
+      "p95": 29.3,
+      "p99": 32.1
+    },
+    "top 15": {
+      "p50": 23.8,
+      "p95": 31.6,
+      "p99": 34.3
+    },
+    "top 20": {
+      "p50": 27.7,
+      "p95": 35.5,
+      "p99": 39.9
+    }
+  }
+}

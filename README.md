@@ -12,7 +12,8 @@ device; there is no server.
 
 Amazon ESCI, task 1, English test set: 8,956 queries and 181,701 judged pairs.
 Latency is for ordering 40 products on 4 CPU threads, one request at a time, with
-INT8 weights and batches of 10.
+INT8 weights and batches of 10, on a laptop. A faster way to use the same threads
+came later, see [below](#faster-without-a-smaller-model).
 
 | Ranker | nDCG | 95% CI | p50 | p99 |
 |---|---|---|---|---|
@@ -58,7 +59,8 @@ How to read the latency columns:
 | p99 below 50 ms | 64 ms, missed | 28 ms, met |
 | At least 98% of the teacher's nDCG | 97.8%, missed | 95.7%, missed |
 
-No model met both. A third target, better product retrieval, was dropped from this
+No model met both. On another machine the 6-layer model now stays below 50 ms, see
+the next section. A third target, better product retrieval, was dropped from this
 version. The 98% target was also too easy to read as success: random
 order already reaches 84% of the teacher. Counted from random order, the 6-layer
 student keeps 86% of the teacher's gain and the 2-layer student 73%.
@@ -66,6 +68,57 @@ student keeps 86% of the teacher's gain and the 2-layer student 73%.
 Do not compare these numbers with the 0.83 in the dataset repository. That figure
 covers three languages, and the public scoring script swaps two label gains.
 See [incident 001](docs/incidents/001-official-metric-swaps-labels.md).
+
+## Faster without a smaller model
+
+**Same model, same threads, about a third less time.** Until v0.4, all 4 threads
+worked together on one batch of 10 products, then on the next. Sharing such small
+batches is wasteful: the threads used twice the CPU time for the same work. Now the
+products are split into batches of 4 and each thread takes batches of its own.
+
+| Model | How the threads work | p50 | p99 | CPU time per request |
+|---|---|---|---|---|
+| 6-layer | together, batches of 10 | 50 ms | 69 ms | 202 ms |
+| **6-layer** | **each on its own batches of 4** | **32 ms** | **47 ms** | **106 ms** |
+| 2-layer | together, batches of 10 | 21 ms | 28 ms | 85 ms |
+| 2-layer | each on its own batches of 4 | 14 ms | 20 ms | 40 ms |
+
+- **Different machine:** these times are from a cloud server (4 cores of an Intel
+  Xeon at 2.1 GHz), not the laptop used for the results above. Compare them only
+  with each other. The laptop has not been timed again, so its 64 ms still stands
+  as a missed target.
+- **Quality:** INT8 scores change slightly with the batches. On 2,000 held-out
+  queries nDCG changed by -0.0005 for the 6-layer model (95% CI -0.0018 to 0.0006)
+  and by -0.0007 for the 2-layer one (-0.0017 to 0.0004). The limit set before this
+  benchmark was a loss of 0.001; a slightly larger loss is not ruled out.
+- **Batch size matters.** With batches of 10, a thread can end up with all the long
+  titles while the others wait, and p99 rises to 95 ms.
+- The models here are seed 0 of the ones trained on labels only. The distilled ones
+  have the same architecture.
+
+**Two models in a row did not help.** The first plan was to let the 2-layer model order
+all products and the 6-layer one reorder only the best k. Held-out queries, one seed:
+
+| Ranker | nDCG, all 2,000 queries | nDCG, 246 queries with 40 or more products | p50 | p99 |
+|---|---|---|---|---|
+| 2-layer alone | 0.8406 | 0.8520 | 13 ms | 18 ms |
+| 2-layer, then 6-layer on the top 10 | 0.8537 | 0.8639 | 22 ms | 32 ms |
+| 2-layer, then 6-layer on the top 20 | 0.8562 | 0.8644 | 28 ms | 40 ms |
+| 6-layer alone | 0.8571 | 0.8706 | 28 ms | 38 ms |
+
+- The rule set beforehand was the smallest k that loses at most 0.001 on all queries.
+  That is 20, which is no faster than the 6-layer model alone.
+- The rule was also too kind. Most lists hold fewer than 20 products, so reordering
+  the top 20 reorders everything. On the long lists it still loses 0.0062
+  (0.0030 to 0.0099).
+- The top 10 saves about 6 ms and loses 0.0034 (0.0017 to 0.0053). That may suit a
+  tighter time limit. It was not needed here, so it was not run on the test set.
+- These times use batches of 2, the best size for the two-step ranker, and come from
+  a separate run with 300 requests. Times differ between runs, so compare them only
+  within a table.
+
+The first timing of the two-step ranker was wrong because the two models slowed each
+other down. See [incident 005](docs/incidents/005-idle-threads-slow-the-other-model.md).
 
 ## Where the small model loses
 
@@ -150,6 +203,7 @@ chosen on held-out queries. The 6-layer and the distilled models were not tried.
 - [002](docs/incidents/002-onnx-export-swapped-inputs.md): the ONNX export silently swapped two inputs
 - [003](docs/incidents/003-gpu-memory-spill.md): GPU memory spilled into system memory without an error, twice
 - [004](docs/incidents/004-padding-slows-cpu-scoring.md): padding slowed down CPU scoring
+- [005](docs/incidents/005-idle-threads-slow-the-other-model.md): idle threads of one model slowed down the other
 
 ## Reproduce
 
@@ -227,6 +281,23 @@ Results: [`typo_robustness.json`](results/typo_robustness.json),
 [`spelling_dev.json`](results/spelling_dev.json) and
 [`spelling_test.json`](results/spelling_test.json).
 
+Time the two ways of using the threads, and the two-step ranker. `fast` and `better`
+are a 2-layer and a 6-layer model from `train_ranker.py`, which also saves their dev scores:
+
+```bash
+python scripts/bench_latency.py --model runs/better/model --weights int8 --batches 10 --parallel-batches 10 5 4 2 1 \
+    --out results/my_latency.json
+python scripts/evaluate_cascade.py --first runs/fast/dev_scores.parquet --second runs/better/dev_scores.parquet \
+    --k 3 5 8 10 15 20 30 --out results/my_cascade.json
+python scripts/bench_cascade.py --first runs/fast/model --second runs/better/model --k 10 15 20 --batch 2 --requests 300 \
+    --out results/my_latency_cascade.json
+```
+
+Results: [`latency_parallel_l6.json`](results/latency_parallel_l6.json),
+[`latency_parallel_l2.json`](results/latency_parallel_l2.json),
+[`cascade_dev.json`](results/cascade_dev.json) and
+[`latency_cascade.json`](results/latency_cascade.json).
+
 Rebuild the demo page in `docs/`, which runs the 2-layer model in the browser:
 
 ```bash
@@ -244,8 +315,8 @@ Then open http://localhost:8000. The page uses seed 0 of the model trained on la
   support this (`--leave-out-fold` and `--fold`), but no such teacher has been trained.
 - The teacher and the public baseline were each trained with one seed.
 - 21% of test products also appear in training, with different queries.
-- Latency comes from one laptop (Core i7-13650HX) and one request at a time. It says
-  nothing about behaviour under load.
+- Latency comes from one laptop (Core i7-13650HX), or one cloud server where the text
+  says so, and one request at a time. It says nothing about behaviour under load.
 - The install steps were tried on clean Linux machines with the CPU build only, not
   with the GPU build or on Windows.
 - The added misspellings are made up: one letter in one word. Real ones vary more.

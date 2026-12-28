@@ -1,0 +1,175 @@
+{
+  "model": "runs/l2_plain_s0/model",
+  "fields": "title",
+  "max_length": 128,
+  "candidates": 40,
+  "model_threads": 4,
+  "tokenizer_threads": 1,
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores",
+  "requests": 1000,
+  "repeats": 3,
+  "variants": [
+    {
+      "weights": "int8",
+      "batch": 10,
+      "calls": "one by one",
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 20.9,
+        "p95": 25.1,
+        "p99": 27.5,
+        "cpu_mean": 84.5
+      },
+      "p99_by_repeat": [
+        27.5,
+        27.7,
+        27.0
+      ],
+      "dev_ndcg": 0.8402,
+      "dev_ci95": [
+        0.8334,
+        0.8467
+      ],
+      "minus_first_variant": 0.0,
+      "minus_first_variant_ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 10,
+      "calls": "side by side",
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 19.4,
+        "p95": 28.8,
+        "p99": 37.5,
+        "cpu_mean": 45.2
+      },
+      "p99_by_repeat": [
+        37.5,
+        35.7,
+        37.5
+      ],
+      "dev_ndcg": 0.8402,
+      "dev_ci95": [
+        0.8334,
+        0.8467
+      ],
+      "minus_first_variant": 0.0,
+      "minus_first_variant_ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 5,
+      "calls": "side by side",
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 13.5,
+        "p95": 17.6,
+        "p99": 20.0,
+        "cpu_mean": 39.2
+      },
+      "p99_by_repeat": [
+        21.0,
+        19.4,
+        20.0
+      ],
+      "dev_ndcg": 0.8399,
+      "dev_ci95": [
+        0.8332,
+        0.8465
+      ],
+      "minus_first_variant": -0.0002,
+      "minus_first_variant_ci95": [
+        -0.0013,
+        0.0008
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 4,
+      "calls": "side by side",
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 14.0,
+        "p95": 18.5,
+        "p99": 20.1,
+        "cpu_mean": 40.1
+      },
+      "p99_by_repeat": [
+        20.8,
+        19.9,
+        20.1
+      ],
+      "dev_ndcg": 0.8395,
+      "dev_ci95": [
+        0.8327,
+        0.8461
+      ],
+      "minus_first_variant": -0.0007,
+      "minus_first_variant_ci95": [
+        -0.0017,
+        0.0004
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 2,
+      "calls": "side by side",
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 14.6,
+        "p95": 17.8,
+        "p99": 19.4,
+        "cpu_mean": 43.4
+      },
+      "p99_by_repeat": [
+        19.4,
+        20.1,
+        19.2
+      ],
+      "dev_ndcg": 0.8394,
+      "dev_ci95": [
+        0.8327,
+        0.8461
+      ],
+      "minus_first_variant": -0.0008,
+      "minus_first_variant_ci95": [
+        -0.002,
+        0.0004
+      ]
+    },
+    {
+      "weights": "int8",
+      "batch": 1,
+      "calls": "side by side",
+      "size_mb": 15.7,
+      "latency_ms_median_of_repeats": {
+        "p50": 15.8,
+        "p95": 19.2,
+        "p99": 20.8,
+        "cpu_mean": 48.1
+      },
+      "p99_by_repeat": [
+        20.6,
+        20.8,
+        21.0
+      ],
+      "dev_ndcg": 0.8401,
+      "dev_ci95": [
+        0.8334,
+        0.8467
+      ],
+      "minus_first_variant": -0.0,
+      "minus_first_variant_ci95": [
+        -0.0012,
+        0.0011
+      ]
+    }
+  ]
+}

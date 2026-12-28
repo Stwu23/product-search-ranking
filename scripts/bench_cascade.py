@@ -9,14 +9,13 @@ the idle threads of one keep spinning and take CPU time from the other.
 import argparse
 import json
 import os
-import platform
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from bench_latency import export, make_requests
+from bench_latency import cpu_name, export, make_requests
 from onnxruntime.quantization import QuantType, quantize_dynamic
 from transformers import AutoTokenizer
 
@@ -75,8 +74,9 @@ def main() -> None:
                 ranker(queries, texts)
                 times[name][repeat].append((time.perf_counter() - start) * 1000)
 
-    report = {"first": args.first.as_posix(), "second": args.second.as_posix(), "weights": "int8", "batch": args.batch, "calls": "side by side", "candidates": args.candidates,
-              "requests": len(requests), "repeats": args.repeats, "threads": args.threads, "cpu": platform.processor() or platform.machine(),
+    report = {"first": args.first.as_posix(), "second": args.second.as_posix(), "weights": "int8", "batch": args.batch, "calls": "side by side",
+              "candidates": args.candidates,
+              "requests": len(requests), "repeats": args.repeats, "threads": args.threads, "cpu": cpu_name(),
               "latency_ms_median_of_repeats": {name: {f"p{q}": round(float(np.median([np.percentile(r, q) for r in runs])), 1) for q in (50, 95, 99)}
                                                for name, runs in times.items()}}
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

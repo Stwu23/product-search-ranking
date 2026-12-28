@@ -74,6 +74,13 @@ def make_requests(dev: pd.DataFrame, count: int, candidates: int) -> list[tuple[
     return requests
 
 
+def cpu_name() -> str:
+    """platform.processor() says only "x86_64" on Linux."""
+    info = Path("/proc/cpuinfo")
+    names = [line.split(":")[1].strip() for line in info.read_text().splitlines() if line.startswith("model name")] if info.exists() else []
+    return f"{names[0]}, {len(names)} cores" if names else platform.processor()
+
+
 def time_requests(rank, requests) -> dict:
     """rank(queries, products) is called once per request. CPU time counts all threads."""
     for q, p in requests[: min(30, len(requests) // 5)]:  # warm up
@@ -118,7 +125,7 @@ def main() -> None:
     keep = dev["query_id"].drop_duplicates().head(args.quality_queries)
     quality = dev[dev["query_id"].isin(keep)].reset_index(drop=True)
     report = {"model": args.model.as_posix(), "fields": fields, "max_length": max_length,
-              "candidates": args.candidates, "model_threads": args.threads, "tokenizer_threads": 1, "cpu": platform.processor(),
+              "candidates": args.candidates, "model_threads": args.threads, "tokenizer_threads": 1, "cpu": cpu_name(),
               "requests": len(requests), "repeats": args.repeats, "variants": []}
     pool, reference = ThreadPoolExecutor(args.threads), {}
     for name in args.weights:
